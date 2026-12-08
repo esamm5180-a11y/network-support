@@ -65,6 +65,12 @@
       box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12); 
     }
 
+    textarea.input-control {
+      resize: vertical;
+      min-height: 68px;
+      line-height: 1.6;
+    }
+
     .btn { 
       width: 100%; 
       padding: 9px; 
@@ -98,6 +104,34 @@
       top: 0; 
       z-index: 10; 
       box-shadow: 0 1px 3px rgba(0,0,0,0.02); 
+    }
+
+    /* شريط الحديث المتحرك أعلى شاشة الفني */
+    .hadith-marquee-bar {
+      background: linear-gradient(90deg, #eff6ff, #dbeafe, #eff6ff) !important;
+      border-bottom: 1.5px solid #bfdbfe !important;
+      color: #1e3a8a !important;
+      overflow: hidden;
+      white-space: nowrap;
+      padding: 7px 0;
+      position: relative;
+    }
+    .hadith-marquee-track {
+      display: inline-block;
+      padding-right: 100%;
+      font-size: 12px;
+      font-weight: 900;
+      color: #1e3a8a !important;
+      animation: hadithScrollRtl 16s linear infinite;
+      will-change: transform;
+    }
+    .hadith-marquee-bar:hover .hadith-marquee-track,
+    .hadith-marquee-bar:active .hadith-marquee-track {
+      animation-play-state: paused;
+    }
+    @keyframes hadithScrollRtl {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(100%); }
     }
     
     .icon-btn-pro {
@@ -278,7 +312,7 @@
   <div id="modalOrderAlert" class="modal-overlay hidden" onclick="stopAlertChimeNow()">
     <div class="modal-content" style="text-align: center; border: 2px solid #2563eb;" onclick="event.stopPropagation()">
       <div style="font-size: 34px; margin-bottom: 4px;">🔔</div>
-      <h3 style="font-size: 16px; font-weight: 900; color: #2563eb; margin-bottom: 6px;">طلب جديد مسند إليك!</h3>
+      <h3 id="orderAlertModalTitle" style="font-size: 16px; font-weight: 900; color: #2563eb; margin-bottom: 6px;">طلب جديد مسند إليك!</h3>
       <div style="background-color: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 10px; text-align: right; font-size: 12px; line-height: 1.5; margin-bottom: 10px;">
         <div><strong>العميل:</strong> <span id="alertCustName" style="font-weight: 800; color: #0f172a;"></span></div>
         <div><strong>النوع:</strong> <span id="alertJobTypeBadge" style="font-weight: 800; color: #2563eb;"></span></div>
@@ -507,6 +541,20 @@
     </header>
 
     <div class="container" style="padding-bottom: 50px;">
+      <!-- التحكم في ديباجة رسائل التذكير بالإتمام -->
+      <div class="card" style="background-color: #f0f9ff !important; border: 2px solid #7dd3fc !important;">
+        <h5 style="font-size: 12px; font-weight: 900; color: #0369a1; margin-bottom: 6px;">⏰ صياغة رسالة التذكير بالإتمام:</h5>
+        <p style="font-size: 10px; color: #475569; margin-bottom: 6px; line-height: 1.5;">
+          اكتب الديباجة التي تحب أن تصل للفني عند الضغط على زر <b>⏰ تذكير</b>. يمكنك استخدام المتغيرات:
+          <br><b>{tech}</b> اسم الفني • <b>{customer}</b> اسم العميل • <b>{job}</b> نوع العطل • <b>{phone}</b> الهاتف
+        </p>
+        <textarea id="reminderTemplateInput" class="input-control" placeholder="اكتب صياغة التذكير هنا..."></textarea>
+        <div class="grid-2">
+          <button type="button" onclick="saveReminderTemplate()" class="btn btn-primary" style="padding: 8px; font-size: 11px; background-color: #0284c7 !important;">حفظ الديباجة 💾</button>
+          <button type="button" onclick="resetReminderTemplate()" class="btn btn-secondary" style="padding: 8px; font-size: 11px;">استعادة الافتراضي ↺</button>
+        </div>
+      </div>
+
       <div class="card" style="background-color: #fff5f5 !important; border: 2px solid #fecdd3 !important;">
         <h5 style="font-size: 12px; font-weight: 900; color: #e11d48; margin-bottom: 8px;">➖ تسجيل سلفة أو خصم كاش:</h5>
         <select id="deductTechSelect" class="input-control"></select>
@@ -600,6 +648,13 @@
       </div>
     </header>
 
+    <!-- شريط الحديث النبوي المتحرك أعلى شاشة الفني -->
+    <div class="hadith-marquee-bar" title="اضغط للتثبيت المؤقت">
+      <div class="hadith-marquee-track">
+        «إِنَّ اللَّهَ يُحِبُّ إِذَا عَمِلَ أَحَدُكُمْ عَمَلًا أَنْ يُتْقِنَهُ»
+      </div>
+    </div>
+
     <div class="container">
       <div class="bonus-card-green">
         <span style="font-size: 12px; font-weight: 700; opacity: 0.95; display: block; margin-bottom: 4px; color: #ffffff;">إجمالي رصيد البونص المستحق لك</span>
@@ -628,6 +683,47 @@
     // إعدادات بوت تليجرام
     const TELEGRAM_BOT_TOKEN = "9027122334:AAGV1B4QIk9dtIHMecW2hqcGXkjwYZy4PeM";
     const ADMIN_TELEGRAM_CHAT = "5007105167";
+
+    const DEFAULT_REMINDER_TEMPLATE = "⏰ تذكير من الإدارة: يرجى التوجه وإتمام ({job}) للعميل ({customer}) وتحديث الحالة في التطبيق.";
+    let reminderTemplate = localStorage.getItem('saved_reminder_template') || DEFAULT_REMINDER_TEMPLATE;
+
+    function formatReminderText(templateStr, orderObj, techName) {
+      const safeJob = (orderObj && orderObj.jobType) ? orderObj.jobType : 'العطل';
+      const safeCustomer = (orderObj && orderObj.customer) ? orderObj.customer : 'العميل';
+      const safePhone = (orderObj && orderObj.phone) ? orderObj.phone : 'غير متوفر';
+      const safeTech = techName || (orderObj && orderObj.tech) || 'الفني';
+
+      return String(templateStr || DEFAULT_REMINDER_TEMPLATE)
+        .replace(/\{tech\}/gi, safeTech)
+        .replace(/\{customer\}/gi, safeCustomer)
+        .replace(/\{job\}/gi, safeJob)
+        .replace(/\{phone\}/gi, safePhone);
+    }
+
+    function saveReminderTemplate() {
+      const val = (document.getElementById('reminderTemplateInput').value || '').trim();
+      if (!val) return toastNative('اكتب نص الديباجة أولاً');
+      reminderTemplate = val;
+      localStorage.setItem('saved_reminder_template', reminderTemplate);
+      fetch(`${FIREBASE_DB}/bonus_system_data/reminderTemplate.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reminderTemplate)
+      }).catch(() => {});
+      toastNative('تم حفظ ديباجة التذكير بنجاح ✓');
+    }
+
+    function resetReminderTemplate() {
+      reminderTemplate = DEFAULT_REMINDER_TEMPLATE;
+      document.getElementById('reminderTemplateInput').value = reminderTemplate;
+      localStorage.setItem('saved_reminder_template', reminderTemplate);
+      fetch(`${FIREBASE_DB}/bonus_system_data/reminderTemplate.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reminderTemplate)
+      }).catch(() => {});
+      toastNative('تمت استعادة الديباجة الافتراضية ✓');
+    }
 
     async function sendTelegramMessage(chatId, messageText, includePersistentKeyboard = false) {
       try {
@@ -677,10 +773,10 @@
       await sendTelegramMessage(chatId, urgentMessage, true);
     }
 
-    async function sendTelegramReminderAlert(targetTechName, customerName, jobType) {
+    async function sendTelegramReminderAlert(targetTechName, formattedText) {
       const techObj = appAccounts.find(a => a.name === targetTechName || a.username === targetTechName);
       const chatId = (techObj && techObj.telegramChatId) ? techObj.telegramChatId : ADMIN_TELEGRAM_CHAT;
-      const reminderMessage = `⏰ <b>تذكير من الإدارة بإتمام العطل!</b>\n\nيرجى التوجه وإتمام <b>${jobType || 'العطل'}</b> الخاص بالعميل <b>${customerName}</b> وتحديث حالته في التطبيق. ✅`;
+      const reminderMessage = `⏰ <b>تذكير من الإدارة بالإتمام</b>\n\n${formattedText}`;
       await sendTelegramMessage(chatId, reminderMessage, true);
     }
 
@@ -950,6 +1046,18 @@
         const dismissed = localStorage.getItem('last_dismissed_ord_' + currentUser.name);
         if (alert.alertId && alert.alertId !== dismissed && alert.alertId !== lastOrderAlertId) {
           lastOrderAlertId = alert.alertId;
+          const modalTitleEl = document.getElementById('orderAlertModalTitle');
+          if (alert.alertType === 'reminder') {
+            modalTitleEl.innerText = 'تذكير بإتمام الطلب! ⏰';
+            modalTitleEl.style.color = '#0284c7';
+          } else if (alert.alertType === 'urgent') {
+            modalTitleEl.innerText = 'تنبيه استعجال عاجل! 🚨';
+            modalTitleEl.style.color = '#dc2626';
+          } else {
+            modalTitleEl.innerText = 'طلب جديد مسند إليك!';
+            modalTitleEl.style.color = '#2563eb';
+          }
+
           document.getElementById('alertCustName').innerText = alert.customer || 'عميل';
           document.getElementById('alertJobTypeBadge').innerText = alert.jobType || 'عطل';
           document.getElementById('alertCustPhone').innerText = alert.phone || 'بدون رقم';
@@ -972,7 +1080,7 @@
 
           document.getElementById('modalOrderAlert').classList.remove('hidden');
           triggerAlertChime(false);
-          notifyNative('طلب جديد مسند إليك! 🔔', `العميل: ${alert.customer} (${alert.jobType})`);
+          notifyNative(modalTitleEl.innerText, `العميل: ${alert.customer} (${alert.jobType})`);
           syncDown(true);
         }
       }
@@ -1181,6 +1289,7 @@
       const adm = appAccounts.find(a => a.role === 'admin') || appAccounts[0];
       document.getElementById('adminUserField').value = adm.username;
       document.getElementById('adminPassField').value = adm.pass;
+      document.getElementById('reminderTemplateInput').value = reminderTemplate;
       populateSettingsTechSelects();
       loadSelectedTechData();
       renderBonusHistoryLog();
@@ -1589,6 +1698,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             alertId: 'ALERT-ORD-' + Date.now(),
+            alertType: 'assign',
             targetTech: targetTech,
             customer: ord.customer,
             phone: ord.phone || '',
@@ -1618,6 +1728,7 @@
 
       const alertPayload = {
         alertId: 'MANUAL-ALERT-' + Date.now(),
+        alertType: 'ring',
         targetTech: ord.tech,
         customer: ord.customer,
         phone: ord.phone || '',
@@ -1649,6 +1760,7 @@
 
       const urgentPayload = {
         alertId: 'URGENT-ALERT-' + Date.now(),
+        alertType: 'urgent',
         targetTech: ord.tech,
         customer: ord.customer,
         phone: ord.phone || '',
@@ -1678,13 +1790,16 @@
         return toastNative('يرجى إسناد العطل إلى فني أولاً لإرسال التذكير بالإتمام!');
       }
 
+      const customReminderMsg = formatReminderText(reminderTemplate, ord, ord.tech);
+
       const reminderPayload = {
         alertId: 'REMINDER-ALERT-' + Date.now(),
+        alertType: 'reminder',
         targetTech: ord.tech,
         customer: ord.customer,
         phone: ord.phone || '',
         jobType: ord.jobType || 'عطل',
-        desc: '⏰ تذكير بالإتمام: يرجى إنهاء الطلب وتحديث الحالة — ' + (ord.desc || ''),
+        desc: customReminderMsg + (ord.desc ? ` — ملاحظات: ${ord.desc}` : ''),
         sentAt: Date.now()
       };
 
@@ -1693,9 +1808,9 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(reminderPayload)
       }).then(() => {
-        sendNtfyPush(`⏰ تذكير بالإتمام للفني: ${ord.tech}`, `يرجى إتمام طلب العميل: ${ord.customer}`);
-        sendTelegramReminderAlert(ord.tech, ord.customer, ord.jobType || 'العطل');
-        toastNative(`⏰ تم إرسال إشعار التذكير بالإتمام إلى (${ord.tech}) بنجاح ✓`);
+        sendNtfyPush(`⏰ تذكير بالإتمام للفني: ${ord.tech}`, customReminderMsg);
+        sendTelegramReminderAlert(ord.tech, customReminderMsg);
+        toastNative(`⏰ تم إرسال التذكير بالإتمام إلى (${ord.tech}) بنجاح ✓`);
       }).catch(() => {
         toastNative('حدث خطأ أثناء الإرسال، تأكد من الاتصال.');
       });
@@ -2150,7 +2265,7 @@
               </div>
               
               ${o.desc && o.desc.trim() !== '' ? `
-                <p style="font-size:11px; color:#475569; margin-bottom:6px; background-color:#f8fafc; padding:6px 8px; border-radius:6px; border:1px solid #e2e8f0;">
+                <p style="font-size:11px; color:#475569; margin-bottom:6px; background-color:#f8fafc; padding:6px 8px; border-radius:6px; border: 1px solid #e2e8f0;">
                   ${o.desc}
                 </p>
               ` : ''}
@@ -2437,6 +2552,14 @@
           }
           appOrders = Array.isArray(data.orders) ? data.orders : [];
           if (Array.isArray(data.bonusRecords)) bonusRecords = data.bonusRecords;
+          if (typeof data.reminderTemplate === 'string' && data.reminderTemplate.trim()) {
+            reminderTemplate = data.reminderTemplate;
+            localStorage.setItem('saved_reminder_template', reminderTemplate);
+            const tplInput = document.getElementById('reminderTemplateInput');
+            if (tplInput && document.activeElement !== tplInput) {
+              tplInput.value = reminderTemplate;
+            }
+          }
 
           if (data.presence) {
             Object.keys(data.presence).forEach(techId => {
@@ -2469,7 +2592,12 @@
       fetch(`${FIREBASE_DB}/bonus_system_data.json`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accounts: appAccounts, orders: appOrders, bonusRecords: bonusRecords })
+        body: JSON.stringify({
+          accounts: appAccounts,
+          orders: appOrders,
+          bonusRecords: bonusRecords,
+          reminderTemplate: reminderTemplate
+        })
       }).catch(() => {});
     }
 
