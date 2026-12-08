@@ -677,6 +677,13 @@
       await sendTelegramMessage(chatId, urgentMessage, true);
     }
 
+    async function sendTelegramReminderAlert(targetTechName, customerName, jobType) {
+      const techObj = appAccounts.find(a => a.name === targetTechName || a.username === targetTechName);
+      const chatId = (techObj && techObj.telegramChatId) ? techObj.telegramChatId : ADMIN_TELEGRAM_CHAT;
+      const reminderMessage = `⏰ <b>تذكير من الإدارة بإتمام العطل!</b>\n\nيرجى التوجه وإتمام <b>${jobType || 'العطل'}</b> الخاص بالعميل <b>${customerName}</b> وتحديث حالته في التطبيق. ✅`;
+      await sendTelegramMessage(chatId, reminderMessage, true);
+    }
+
     async function sendNtfyPush(title, message, priority = 'urgent') {
       try {
         await fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
@@ -1663,6 +1670,37 @@
       });
     }
 
+    function sendReminderAlertToTech(orderId) {
+      const ord = appOrders.find(o => o.id === orderId);
+      if (!ord) return;
+
+      if (!ord.tech || ord.tech.trim() === '') {
+        return toastNative('يرجى إسناد العطل إلى فني أولاً لإرسال التذكير بالإتمام!');
+      }
+
+      const reminderPayload = {
+        alertId: 'REMINDER-ALERT-' + Date.now(),
+        targetTech: ord.tech,
+        customer: ord.customer,
+        phone: ord.phone || '',
+        jobType: ord.jobType || 'عطل',
+        desc: '⏰ تذكير بالإتمام: يرجى إنهاء الطلب وتحديث الحالة — ' + (ord.desc || ''),
+        sentAt: Date.now()
+      };
+
+      fetch(`${FIREBASE_DB}/bonus_system_data/latestOrderAlert.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reminderPayload)
+      }).then(() => {
+        sendNtfyPush(`⏰ تذكير بالإتمام للفني: ${ord.tech}`, `يرجى إتمام طلب العميل: ${ord.customer}`);
+        sendTelegramReminderAlert(ord.tech, ord.customer, ord.jobType || 'العطل');
+        toastNative(`⏰ تم إرسال إشعار التذكير بالإتمام إلى (${ord.tech}) بنجاح ✓`);
+      }).catch(() => {
+        toastNative('حدث خطأ أثناء الإرسال، تأكد من الاتصال.');
+      });
+    }
+
     function deleteOrder(orderId) {
       if (confirm('حذف هذا الطلب نهائياً من النظام وجميع الفنيين؟')) {
         appOrders = appOrders.filter(o => o.id !== orderId);
@@ -2006,6 +2044,9 @@
                 </select>
                 <button type="button" onclick="sendDirectAlertToTech('${o.id}')" class="btn btn-warning" style="width:auto; padding:5px 8px; font-size:11px; white-space:nowrap;" title="رنين داخل التطبيق وتليجرام">
                   🔔 رنين
+                </button>
+                <button type="button" onclick="sendReminderAlertToTech('${o.id}')" class="btn btn-primary" style="width:auto; padding:5px 8px; font-size:11px; white-space:nowrap; background-color:#0284c7 !important;" title="تذكير الفني بإتمام العطل">
+                  ⏰ تذكير
                 </button>
                 <button type="button" onclick="sendUrgentAlertToTech('${o.id}')" class="btn btn-danger" style="width:auto; padding:5px 8px; font-size:11px; white-space:nowrap; background-color:#dc2626 !important;" title="تنبيه استعجال عاجل للفني">
                   🚨 استعجال
