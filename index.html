@@ -374,7 +374,7 @@
       <label style="font-size: 11px; font-weight: 700; color: #475569; display: block; margin-bottom: 3px;">ما تم إنجازه (اختياري):</label>
       <input type="text" id="solveReasonText" placeholder="مثلاً: تم التركيب أو حل المشكلة..." class="input-control">
       <div class="grid-2" style="margin-top: 6px;">
-        <button type="button" onclick="submitSolveOrder()" class="btn btn-success">تأكيد الحل ✓</button>
+        <button type="button" id="btnConfirmSolve" onclick="submitSolveOrder()" class="btn btn-success">تأكيد الحل ✓</button>
         <button type="button" onclick="closeSolveModal()" class="btn btn-secondary">إلغاء</button>
       </div>
     </div>
@@ -388,7 +388,7 @@
       <label style="font-size: 11px; font-weight: 700; color: #475569; display: block; margin-bottom: 3px;">سبب التأجيل (اختياري):</label>
       <input type="text" id="postponeReasonText" placeholder="مثلاً: العميل غير متواجد" class="input-control">
       <div class="grid-2" style="margin-top: 6px;">
-        <button type="button" onclick="submitPostponeOrder()" class="btn btn-warning">حفظ التأجيل ⏳</button>
+        <button type="button" id="btnConfirmPostpone" onclick="submitPostponeOrder()" class="btn btn-warning">حفظ التأجيل ⏳</button>
         <button type="button" onclick="closePostponeModal()" class="btn btn-secondary">إلغاء</button>
       </div>
     </div>
@@ -815,6 +815,7 @@
     let lastBonusAlertId = null;
     let lastAdminAlertId = null;
     let isUserInteractingWithSelect = false;
+    let isSubmittingOrderAction = false;
 
     function markOrderAsSeenOnAppLogin() {
       if (!currentUser || currentUser.role !== 'tech') return;
@@ -1687,7 +1688,6 @@
 
       const ord = appOrders.find(o => o.id === orderId);
       if (ord) {
-        const prevTech = ord.tech;
         ord.tech = targetTech;
         ord.seenAt = '';
         ord.seenBy = '';
@@ -2323,14 +2323,36 @@
       document.getElementById('modalSolveOrder').classList.add('hidden');
     }
 
-    function submitSolveOrder() {
+    async function submitSolveOrder() {
+      if (isSubmittingOrderAction) return;
       const id = document.getElementById('solveOrderId').value;
       const reason = document.getElementById('solveReasonText').value.trim() || 'تم الإنجاز بنجاح';
       const ord = appOrders.find(o => o.id === id);
 
-      if (ord) {
+      if (!ord || !currentUser) return;
+      isSubmittingOrderAction = true;
+
+      const btn = document.getElementById('btnConfirmSolve');
+      const prevBtnText = btn ? btn.innerText : 'تأكيد الحل ✓';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'جاري الإرسال...';
+      }
+
+      try {
+        const prevStatus = ord.status;
+        const prevDoneReason = ord.doneReason;
+
         ord.status = 'done';
         ord.doneReason = reason;
+
+        const savedOrdersOk = await pushOrdersToCloud();
+        if (!savedOrdersOk) {
+          ord.status = prevStatus;
+          ord.doneReason = prevDoneReason;
+          toastNative('تعذر الحفظ على السحابة، يرجى المحاولة مرة أخرى.');
+          return;
+        }
 
         const alertUniqueId = 'DONE-' + Date.now();
         const adminAlertPayload = {
@@ -2344,21 +2366,26 @@
 
         localStorage.setItem('last_processed_admin_alert_id', alertUniqueId);
 
-        fetch(`${FIREBASE_DB}/bonus_system_data/latestAdminAlert.json`, {
+        await fetch(`${FIREBASE_DB}/bonus_system_data/latestAdminAlert.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(adminAlertPayload)
         }).catch(() => {});
 
         const tgAdminMsg = `✅ <b>تم حل العطل بواسطة الفني: ${currentUser.name}</b>\n\n👤 <b>العميل:</b> ${ord.customer}\n📝 <b>التفاصيل:</b> ${reason}`;
-        sendTelegramMessage(ADMIN_TELEGRAM_CHAT, tgAdminMsg, true);
-
+        await sendTelegramMessage(ADMIN_TELEGRAM_CHAT, tgAdminMsg, true);
         sendNtfyPush(`تم إنجاز العطل ✅ (${currentUser.name})`, `العميل: ${ord.customer}\nما تم: ${reason}`);
-        toastNative('تم تأكيد الحل وإرسال التنبيه للإدارة بنجاح ✓');
 
         closeSolveModal();
         renderTech();
-        syncUp();
+        await syncDown(true);
+        toastNative('تم تأكيد الحل وتحديث الحالة بنجاح ✓');
+      } finally {
+        isSubmittingOrderAction = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = prevBtnText;
+        }
       }
     }
 
@@ -2372,14 +2399,36 @@
       document.getElementById('modalPostponeOrder').classList.add('hidden');
     }
 
-    function submitPostponeOrder() {
+    async function submitPostponeOrder() {
+      if (isSubmittingOrderAction) return;
       const id = document.getElementById('postponeOrderId').value;
       const reason = document.getElementById('postponeReasonText').value.trim() || 'تم التأجيل';
       const ord = appOrders.find(o => o.id === id);
 
-      if (ord) {
+      if (!ord || !currentUser) return;
+      isSubmittingOrderAction = true;
+
+      const btn = document.getElementById('btnConfirmPostpone');
+      const prevBtnText = btn ? btn.innerText : 'حفظ التأجيل ⏳';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'جاري الحفظ...';
+      }
+
+      try {
+        const prevStatus = ord.status;
+        const prevPostponeReason = ord.postponeReason;
+
         ord.status = 'postponed';
         ord.postponeReason = reason;
+
+        const savedOrdersOk = await pushOrdersToCloud();
+        if (!savedOrdersOk) {
+          ord.status = prevStatus;
+          ord.postponeReason = prevPostponeReason;
+          toastNative('تعذر حفظ التأجيل على السحابة، يرجى المحاولة مرة أخرى.');
+          return;
+        }
 
         const alertUniqueId = 'POSTPONE-' + Date.now();
         const adminAlertPayload = {
@@ -2393,21 +2442,26 @@
 
         localStorage.setItem('last_processed_admin_alert_id', alertUniqueId);
 
-        fetch(`${FIREBASE_DB}/bonus_system_data/latestAdminAlert.json`, {
+        await fetch(`${FIREBASE_DB}/bonus_system_data/latestAdminAlert.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(adminAlertPayload)
         }).catch(() => {});
 
         const tgAdminMsg = `⏳ <b>تم تأجيل الطلب بواسطة الفني: ${currentUser.name}</b>\n\n👤 <b>العميل:</b> ${ord.customer}\n📝 <b>السبب:</b> ${reason}`;
-        sendTelegramMessage(ADMIN_TELEGRAM_CHAT, tgAdminMsg, true);
-
+        await sendTelegramMessage(ADMIN_TELEGRAM_CHAT, tgAdminMsg, true);
         sendNtfyPush(`تم تأجيل الطلب ⏳ (${currentUser.name})`, `العميل: ${ord.customer}\nالسبب: ${reason}`);
-        toastNative('تم حفظ التأجيل وإشعار الإدارة ✓');
 
         closePostponeModal();
         renderTech();
-        syncUp();
+        await syncDown(true);
+        toastNative('تم حفظ التأجيل وإشعار الإدارة ✓');
+      } finally {
+        isSubmittingOrderAction = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = prevBtnText;
+        }
       }
     }
 
@@ -2524,7 +2578,13 @@
         fetch(`${FIREBASE_DB}/bonus_system_data/latestAdminAlert.json?ts=${t}`, { cache: 'no-store' })
           .then(res => res.json())
           .then(alert => {
-            if (alert) checkIncomingAlerts({ latestAdminAlert: alert });
+            if (alert) {
+              const processedAdminAlertId = localStorage.getItem('last_processed_admin_alert_id');
+              if (alert.id && alert.id !== processedAdminAlertId) {
+                syncDown(true);
+              }
+              checkIncomingAlerts({ latestAdminAlert: alert });
+            }
           })
           .catch(() => {})
           .finally(() => { isFetchingInstantAlert = false; });
@@ -2541,51 +2601,66 @@
       }
     }
 
-    function syncDown(force = false) {
-      fetch(`${FIREBASE_DB}/bonus_system_data.json?ts=${Date.now()}`, { cache: 'no-store' })
-        .then(res => res.json())
-        .then(data => {
-          if (!data) return;
+    async function pushOrdersToCloud() {
+      try {
+        const res = await fetch(`${FIREBASE_DB}/bonus_system_data/orders.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(appOrders)
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
 
-          if (Array.isArray(data.accounts) && data.accounts.length > 0) {
-            appAccounts = data.accounts;
+    async function syncDown(force = false) {
+      if (isSubmittingOrderAction && !force) return;
+      try {
+        const res = await fetch(`${FIREBASE_DB}/bonus_system_data.json?ts=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (!data) return;
+
+        if (Array.isArray(data.accounts) && data.accounts.length > 0) {
+          appAccounts = data.accounts;
+        }
+        if (Array.isArray(data.orders)) {
+          appOrders = data.orders;
+        }
+        if (Array.isArray(data.bonusRecords)) bonusRecords = data.bonusRecords;
+        if (typeof data.reminderTemplate === 'string' && data.reminderTemplate.trim()) {
+          reminderTemplate = data.reminderTemplate;
+          localStorage.setItem('saved_reminder_template', reminderTemplate);
+          const tplInput = document.getElementById('reminderTemplateInput');
+          if (tplInput && document.activeElement !== tplInput) {
+            tplInput.value = reminderTemplate;
           }
-          appOrders = Array.isArray(data.orders) ? data.orders : [];
-          if (Array.isArray(data.bonusRecords)) bonusRecords = data.bonusRecords;
-          if (typeof data.reminderTemplate === 'string' && data.reminderTemplate.trim()) {
-            reminderTemplate = data.reminderTemplate;
-            localStorage.setItem('saved_reminder_template', reminderTemplate);
-            const tplInput = document.getElementById('reminderTemplateInput');
-            if (tplInput && document.activeElement !== tplInput) {
-              tplInput.value = reminderTemplate;
+        }
+
+        if (data.presence) {
+          Object.keys(data.presence).forEach(techId => {
+            const target = appAccounts.find(a => a.id == techId);
+            if (target && data.presence[techId].lastSeen) {
+              target.lastSeen = data.presence[techId].lastSeen;
             }
-          }
+          });
+        }
 
-          if (data.presence) {
-            Object.keys(data.presence).forEach(techId => {
-              const target = appAccounts.find(a => a.id == techId);
-              if (target && data.presence[techId].lastSeen) {
-                target.lastSeen = data.presence[techId].lastSeen;
-              }
-            });
-          }
+        checkIncomingAlerts(data);
 
-          checkIncomingAlerts(data);
-
-          if (currentUser) {
-            const updated = appAccounts.find(a => (a.username && currentUser.username && a.username.toLowerCase() === currentUser.username.toLowerCase()) || a.id === currentUser.id);
-            if (updated) {
-              currentUser = Object.assign({}, currentUser, updated);
-            }
-            if (currentUser.role === 'admin') {
-              renderAdmin();
-              renderBonusHistoryLog();
-            } else {
-              renderTech();
-            }
+        if (currentUser) {
+          const updated = appAccounts.find(a => (a.username && currentUser.username && a.username.toLowerCase() === currentUser.username.toLowerCase()) || a.id === currentUser.id);
+          if (updated) {
+            currentUser = Object.assign({}, currentUser, updated);
           }
-        })
-        .catch(() => {});
+          if (currentUser.role === 'admin') {
+            renderAdmin();
+            renderBonusHistoryLog();
+          } else {
+            renderTech();
+          }
+        }
+      } catch (_) {}
     }
 
     function syncUp() {
@@ -2624,7 +2699,7 @@
       syncDown(true);
 
       setInterval(instantAlertsCheck, 1000);
-      setInterval(() => syncDown(false), 6000);
+      setInterval(() => syncDown(false), 4000);
       setInterval(sendTechHeartbeat, 15000);
       setInterval(pollTelegramBotUpdates, 2000);
     };
