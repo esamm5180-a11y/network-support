@@ -106,7 +106,6 @@
       box-shadow: 0 1px 3px rgba(0,0,0,0.02); 
     }
 
-    /* شريط الحديث المتحرك أعلى شاشة الفني */
     .hadith-marquee-bar {
       background: linear-gradient(90deg, #eff6ff, #dbeafe, #eff6ff) !important;
       border-bottom: 1.5px solid #bfdbfe !important;
@@ -250,6 +249,25 @@
       border: none !important;
       box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
       margin-bottom: 12px;
+    }
+
+    .materials-total-box {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8) !important;
+      color: #ffffff !important;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .material-row-card {
+      background-color: #f8fafc !important;
+      border: 1.5px solid #cbd5e1 !important;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
     }
 
     .modal-overlay {
@@ -460,23 +478,8 @@
           <h4 style="font-size: 13px; font-weight: 900; color: #1e3a8a;">تسجيل طلب عطل جديد</h4>
         </div>
         <div class="grid-2">
-          <input 
-            type="text" 
-            id="newCustName" 
-            placeholder="اسم العميل *" 
-            class="input-control" 
-            tabindex="1"
-            inputmode="text"
-            autocomplete="off"
-          >
-          <input 
-            type="tel" 
-            id="newCustPhone" 
-            placeholder="رقم الهاتف (اختياري)" 
-            class="input-control" 
-            tabindex="2"
-            inputmode="tel"
-          >
+          <input type="text" id="newCustName" placeholder="اسم العميل *" class="input-control" tabindex="1" inputmode="text" autocomplete="off">
+          <input type="tel" id="newCustPhone" placeholder="رقم الهاتف (اختياري)" class="input-control" tabindex="2" inputmode="tel">
         </div>
         <div class="grid-2" style="margin-bottom: 6px;">
           <select id="newJobType" class="input-control" style="margin-bottom: 0; font-weight: 700; color: #1e293b;">
@@ -541,6 +544,29 @@
     </header>
 
     <div class="container" style="padding-bottom: 50px;">
+      <!-- تسعير الخامات للمدير -->
+      <div class="card" style="background-color: #eff6ff !important; border: 2px solid #93c5fd !important;">
+        <h5 style="font-size: 12px; font-weight: 900; color: #1d4ed8; margin-bottom: 6px;">🧱 تسعير الخامات (يُستخدم في حساب الفني تلقائياً):</h5>
+        <div class="grid-2" style="margin-bottom: 6px;">
+          <input type="text" id="newMaterialName" placeholder="اسم الخامة (مثال: سلك نت)" class="input-control" style="margin-bottom: 0;">
+          <input type="number" id="newMaterialPrice" placeholder="سعر الوحدة (ج)" class="input-control" style="margin-bottom: 0;">
+        </div>
+        <button type="button" onclick="addMaterialPriceItem()" class="btn btn-primary" style="padding: 7px; font-size: 11px; margin-bottom: 8px;">إضافة / حفظ خامة ➕</button>
+        <div id="adminMaterialPricesList"></div>
+      </div>
+
+      <!-- سجل خامات الفنيين -->
+      <div class="card" style="border: 2px solid #a7f3d0 !important;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h5 style="font-size: 12px; font-weight: 900; color: #047857;">📦 سجل خامات الفنيين:</h5>
+          <button type="button" onclick="clearMaterialLogs()" class="btn btn-danger" style="width: auto; padding: 3px 8px; font-size: 10px;">مسح السجل 🗑️</button>
+        </div>
+        <select id="adminMaterialTechFilter" class="input-control" onchange="renderAdminMaterialLogs()" style="font-weight: 700;">
+          <option value="all">👥 جميع الفنيين</option>
+        </select>
+        <div id="adminMaterialLogsList" style="max-height: 240px; overflow-y: auto;"></div>
+      </div>
+
       <!-- التحكم في ديباجة رسائل التذكير بالإتمام -->
       <div class="card" style="background-color: #f0f9ff !important; border: 2px solid #7dd3fc !important;">
         <h5 style="font-size: 12px; font-weight: 900; color: #0369a1; margin-bottom: 6px;">⏰ صياغة رسالة التذكير بالإتمام:</h5>
@@ -666,13 +692,36 @@
         📜 سجل المكافآت والخصومات
       </button>
 
-      <div style="display: flex; gap: 6px; margin-bottom: 10px;">
-        <button type="button" id="tabBtnPending" onclick="switchTechTab('pending')" class="btn btn-primary" style="flex: 1; padding: 8px; font-size: 11px;">المطلوبة مني (<span id="countTechPending">0</span>)</button>
+      <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+        <button type="button" id="tabBtnPending" onclick="switchTechTab('pending')" class="btn btn-primary" style="flex: 1; padding: 8px; font-size: 11px;">المطلوبة (<span id="countTechPending">0</span>)</button>
         <button type="button" id="tabBtnDone" onclick="switchTechTab('done')" class="btn btn-secondary" style="flex: 1; padding: 8px; font-size: 11px;">المنجزة (<span id="countTechDone">0</span>)</button>
+        <button type="button" id="tabBtnMaterials" onclick="switchTechTab('materials')" class="btn btn-secondary" style="flex: 1; padding: 8px; font-size: 11px;">🧱 الخامات</button>
       </div>
 
-      <!-- قائمة أعطال الفني الخاصة به وحده دون غيره -->
+      <!-- قائمة أعطال الفني -->
       <div id="techOrdersList"></div>
+
+      <!-- تاب الخامات للفني -->
+      <div id="techMaterialsSection" class="hidden">
+        <div class="card">
+          <h4 style="font-size: 13px; font-weight: 900; color: #1d4ed8; margin-bottom: 8px;">🧱 حاسبة خامات التركيب والصيانة</h4>
+          <input type="text" id="matCustomerNote" placeholder="اسم العميل أو ملاحظة (اختياري)" class="input-control">
+          <div id="techMaterialRows"></div>
+          <button type="button" onclick="addTechMaterialRow()" class="btn btn-secondary" style="margin-bottom: 10px; font-size: 11px;">+ إضافة خامة أخرى</button>
+
+          <div class="materials-total-box">
+            <span style="font-size: 12px; font-weight: 800;">الإجمالي (التوتال):</span>
+            <strong id="techMaterialsTotal" style="font-size: 22px; font-weight: 900;">0 ج</strong>
+          </div>
+
+          <button type="button" id="btnSubmitMaterials" onclick="submitTechMaterials()" class="btn btn-success">حفظ واعتماد الخامات ✓</button>
+        </div>
+
+        <div class="card">
+          <h4 style="font-size: 12px; font-weight: 900; color: #0f172a; margin-bottom: 8px;">📋 سجل خاماتي المرسلة</h4>
+          <div id="techMaterialsHistoryList"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -680,12 +729,20 @@
     const FIREBASE_DB = "https://maintanance-7de19-default-rtdb.firebaseio.com";
     const NTFY_TOPIC = "mega-network-alerts";
 
-    // إعدادات بوت تليجرام
     const TELEGRAM_BOT_TOKEN = "9027122334:AAGV1B4QIk9dtIHMecW2hqcGXkjwYZy4PeM";
     const ADMIN_TELEGRAM_CHAT = "5007105167";
 
     const DEFAULT_REMINDER_TEMPLATE = "⏰ تذكير من الإدارة: يرجى التوجه وإتمام ({job}) للعميل ({customer}) وتحديث الحالة في التطبيق.";
     let reminderTemplate = localStorage.getItem('saved_reminder_template') || DEFAULT_REMINDER_TEMPLATE;
+
+    const DEFAULT_MATERIAL_PRICES = [
+      { id: 'mat-cable', name: 'سلك نت (متر)', price: 10 },
+      { id: 'mat-connector', name: 'فيشة / RJ45', price: 15 },
+      { id: 'mat-clip', name: 'كليبس تثبيت', price: 5 }
+    ];
+    let materialPrices = JSON.parse(localStorage.getItem('saved_material_prices') || 'null') || DEFAULT_MATERIAL_PRICES.slice();
+    let materialLogs = JSON.parse(localStorage.getItem('saved_material_logs') || '[]') || [];
+    let techDraftRows = [];
 
     function formatReminderText(templateStr, orderObj, techName) {
       const safeJob = (orderObj && orderObj.jobType) ? orderObj.jobType : 'العطل';
@@ -725,17 +782,256 @@
       toastNative('تمت استعادة الديباجة الافتراضية ✓');
     }
 
+    // ====== نظام تسعير وحساب الخامات ======
+    function addMaterialPriceItem() {
+      const name = (document.getElementById('newMaterialName').value || '').trim();
+      const price = Number(document.getElementById('newMaterialPrice').value);
+      if (!name || isNaN(price) || price < 0) return toastNative('أدخل اسم الخامة وسعراً صحيحاً');
+
+      const existing = materialPrices.find(m => m.name.trim() === name);
+      if (existing) {
+        existing.price = price;
+      } else {
+        materialPrices.push({ id: 'mat-' + Date.now(), name, price });
+      }
+
+      document.getElementById('newMaterialName').value = '';
+      document.getElementById('newMaterialPrice').value = '';
+      localStorage.setItem('saved_material_prices', JSON.stringify(materialPrices));
+      renderAdminMaterialPrices();
+      syncUp();
+      toastNative('تم حفظ تسعير الخامة بنجاح ✓');
+    }
+
+    function deleteMaterialPriceItem(id) {
+      materialPrices = materialPrices.filter(m => m.id !== id);
+      localStorage.setItem('saved_material_prices', JSON.stringify(materialPrices));
+      renderAdminMaterialPrices();
+      syncUp();
+    }
+
+    function renderAdminMaterialPrices() {
+      const box = document.getElementById('adminMaterialPricesList');
+      if (!box) return;
+      if (!materialPrices.length) {
+        box.innerHTML = '<p style="font-size:11px; color:#64748b; text-align:center;">لا توجد خامات مسعرة بعد</p>';
+        return;
+      }
+      box.innerHTML = materialPrices.map(m => `
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; margin-bottom:5px;">
+          <span style="font-size:12px; font-weight:800; color:#0f172a;">${m.name} — <strong style="color:#059669;">${m.price} ج</strong></span>
+          <button type="button" onclick="deleteMaterialPriceItem('${m.id}')" class="btn btn-danger" style="width:auto; padding:3px 8px; font-size:10px;">حذف</button>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminMaterialLogs() {
+      const filterSelect = document.getElementById('adminMaterialTechFilter');
+      const listBox = document.getElementById('adminMaterialLogsList');
+      if (!filterSelect || !listBox) return;
+
+      const currentVal = filterSelect.value || 'all';
+      const techs = appAccounts.filter(a => a.role === 'tech');
+      filterSelect.innerHTML = '<option value="all">👥 جميع الفنيين</option>' + techs.map(t => `<option value="${t.name}">${t.name}</option>`).join('');
+      if ([...filterSelect.options].some(o => o.value === currentVal)) {
+        filterSelect.value = currentVal;
+      }
+
+      const selectedTech = filterSelect.value;
+      const logs = selectedTech === 'all' ? materialLogs : materialLogs.filter(l => l.tech === selectedTech);
+
+      if (!logs.length) {
+        listBox.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:11px; padding:12px;">لا توجد سجلات خامات</p>';
+        return;
+      }
+
+      listBox.innerHTML = logs.map(l => {
+        const itemsText = (l.items || []).map(it => `${it.name} (${it.qty} × ${it.unitPrice} = ${it.subtotal} ج)`).join(' • ');
+        return `
+          <div class="material-row-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <strong style="font-size:12px; color:#0f172a;">👷 ${l.tech}</strong>
+              <strong style="font-size:13px; color:#1d4ed8;">${l.total} ج</strong>
+            </div>
+            <div style="font-size:10px; color:#64748b; margin-bottom:3px;">${l.date} ${l.note ? '• ' + l.note : ''}</div>
+            <div style="font-size:11px; color:#334155;">${itemsText}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearMaterialLogs() {
+      if (confirm('مسح سجل خامات الفنيين بالكامل؟')) {
+        materialLogs = [];
+        localStorage.setItem('saved_material_logs', JSON.stringify(materialLogs));
+        renderAdminMaterialLogs();
+        syncUp();
+      }
+    }
+
+    function initTechMaterialsTab() {
+      if (!techDraftRows.length) {
+        const firstMat = materialPrices[0] || { name: '', price: 0 };
+        techDraftRows = [{ name: firstMat.name, qty: 1 }];
+      }
+      renderTechMaterialRows();
+      renderTechMaterialsHistory();
+    }
+
+    function addTechMaterialRow() {
+      const firstMat = materialPrices[0] || { name: '', price: 0 };
+      techDraftRows.push({ name: firstMat.name, qty: 1 });
+      renderTechMaterialRows();
+    }
+
+    function removeTechMaterialRow(idx) {
+      techDraftRows.splice(idx, 1);
+      if (!techDraftRows.length) addTechMaterialRow();
+      else renderTechMaterialRows();
+    }
+
+    function updateTechMaterialRowName(idx, val) {
+      techDraftRows[idx].name = val;
+      recalcTechMaterialsTotal();
+    }
+
+    function updateTechMaterialRowQty(idx, val) {
+      techDraftRows[idx].qty = Math.max(0, Number(val) || 0);
+      recalcTechMaterialsTotal();
+    }
+
+    function getMaterialPriceByName(name) {
+      const found = materialPrices.find(m => m.name === name);
+      return found ? Number(found.price) || 0 : 0;
+    }
+
+    function recalcTechMaterialsTotal() {
+      let total = 0;
+      techDraftRows.forEach((row, idx) => {
+        const unitPrice = getMaterialPriceByName(row.name);
+        const subtotal = (Number(row.qty) || 0) * unitPrice;
+        total += subtotal;
+        const subEl = document.getElementById(`matSub_${idx}`);
+        if (subEl) subEl.innerText = `${subtotal} ج (سعر الوحدة: ${unitPrice} ج)`;
+      });
+      const totalEl = document.getElementById('techMaterialsTotal');
+      if (totalEl) totalEl.innerText = `${total} ج`;
+      return total;
+    }
+
+    function renderTechMaterialRows() {
+      const container = document.getElementById('techMaterialRows');
+      if (!container) return;
+
+      const optionsHtml = materialPrices.length
+        ? materialPrices.map(m => `<option value="${m.name}">${m.name} (${m.price} ج)</option>`).join('')
+        : '<option value="">لا توجد خامات مسعرة من الإدارة</option>';
+
+      container.innerHTML = techDraftRows.map((row, idx) => {
+        const unitPrice = getMaterialPriceByName(row.name);
+        const subtotal = (Number(row.qty) || 0) * unitPrice;
+        return `
+          <div class="material-row-card">
+            <div style="display:flex; gap:6px; align-items:center; margin-bottom:5px;">
+              <select class="input-control" style="margin-bottom:0; flex:2;" onchange="updateTechMaterialRowName(${idx}, this.value)">
+                ${optionsHtml}
+              </select>
+              <input type="number" min="0" step="any" value="${row.qty}" placeholder="العدد" class="input-control" style="margin-bottom:0; flex:1;" oninput="updateTechMaterialRowQty(${idx}, this.value)">
+              ${techDraftRows.length > 1 ? `<button type="button" onclick="removeTechMaterialRow(${idx})" class="btn btn-danger" style="width:auto; padding:7px 9px;">✕</button>` : ''}
+            </div>
+            <div id="matSub_${idx}" style="font-size:11px; font-weight:800; color:#059669;">${subtotal} ج (سعر الوحدة: ${unitPrice} ج)</div>
+          </div>
+        `;
+      }).join('');
+
+      techDraftRows.forEach((row, idx) => {
+        const sel = container.querySelectorAll('select')[idx];
+        if (sel && row.name) sel.value = row.name;
+      });
+
+      recalcTechMaterialsTotal();
+    }
+
+    async function submitTechMaterials() {
+      if (!currentUser) return;
+      const note = (document.getElementById('matCustomerNote').value || '').trim();
+      const items = [];
+      let total = 0;
+
+      techDraftRows.forEach(row => {
+        const qty = Number(row.qty) || 0;
+        if (!row.name || qty <= 0) return;
+        const unitPrice = getMaterialPriceByName(row.name);
+        const subtotal = qty * unitPrice;
+        total += subtotal;
+        items.push({ name: row.name, qty, unitPrice, subtotal });
+      });
+
+      if (!items.length) return toastNative('اختر خامة واكتب عدداً أكبر من صفر');
+
+      const record = {
+        id: 'MAT-' + Date.now(),
+        tech: currentUser.name,
+        note,
+        date: getToday(),
+        items,
+        total
+      };
+
+      materialLogs.unshift(record);
+      localStorage.setItem('saved_material_logs', JSON.stringify(materialLogs));
+
+      const btn = document.getElementById('btnSubmitMaterials');
+      if (btn) { btn.disabled = true; btn.innerText = 'جاري الحفظ...'; }
+
+      try {
+        await fetch(`${FIREBASE_DB}/bonus_system_data/materialLogs.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(materialLogs)
+        });
+
+        const summaryLines = items.map(i => `• ${i.name}: ${i.qty} × ${i.unitPrice} = <b>${i.subtotal} ج</b>`).join('\n');
+        const tgMsg = `🧱 <b>صرف خامات جديد من الفني: ${currentUser.name}</b>\n${note ? `📝 <b>ملاحظة:</b> ${note}\n` : ''}${summaryLines}\n💰 <b>الإجمالي:</b> ${total} ج`;
+        await sendTelegramMessage(ADMIN_TELEGRAM_CHAT, tgMsg, true);
+
+        document.getElementById('matCustomerNote').value = '';
+        techDraftRows = [];
+        initTechMaterialsTab();
+        toastNative(`تم حفظ الخامات بإجمالي ${total} ج ✓`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = 'حفظ واعتماد الخامات ✓'; }
+      }
+    }
+
+    function renderTechMaterialsHistory() {
+      const box = document.getElementById('techMaterialsHistoryList');
+      if (!box || !currentUser) return;
+      const mine = materialLogs.filter(l => l.tech === currentUser.name);
+      if (!mine.length) {
+        box.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:11px; padding:10px;">لم تسجل خامات بعد</p>';
+        return;
+      }
+      box.innerHTML = mine.slice(0, 15).map(l => {
+        const lines = (l.items || []).map(i => `${i.name} (${i.qty} = ${i.subtotal} ج)`).join(' • ');
+        return `
+          <div class="material-row-card">
+            <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+              <span style="font-size:11px; font-weight:800; color:#475569;">${l.date} ${l.note ? '• ' + l.note : ''}</span>
+              <strong style="font-size:12px; color:#059669;">${l.total} ج</strong>
+            </div>
+            <div style="font-size:11px; color:#0f172a;">${lines}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ====== تليجرام ======
     async function sendTelegramMessage(chatId, messageText, includePersistentKeyboard = false) {
       try {
         if (!chatId) return false;
         const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`;
-        
-        let bodyPayload = {
-          chat_id: chatId,
-          text: messageText,
-          parse_mode: 'HTML'
-        };
-
+        let bodyPayload = { chat_id: chatId, text: messageText, parse_mode: 'HTML' };
         if (includePersistentKeyboard) {
           bodyPayload.reply_markup = {
             keyboard: [
@@ -746,7 +1042,6 @@
             is_persistent: true
           };
         }
-
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -754,30 +1049,25 @@
         });
         const json = await res.json();
         return json.ok;
-      } catch (e) {
-        return false;
-      }
+      } catch (e) { return false; }
     }
 
     async function sendTelegramAlertToTech(targetTechName) {
       const techObj = appAccounts.find(a => a.name === targetTechName || a.username === targetTechName);
       const chatId = (techObj && techObj.telegramChatId) ? techObj.telegramChatId : ADMIN_TELEGRAM_CHAT;
-      const cleanMessage = `🔔 <b>لديك مهمة جديدة مسندة إليك!</b>\n\n⚡ <b>يرجى فتح التطبيق لمراجعة تفاصيل العميل ومكان العطل وبدء التنفيذ.</b>`;
-      await sendTelegramMessage(chatId, cleanMessage, true);
+      await sendTelegramMessage(chatId, `🔔 <b>لديك مهمة جديدة مسندة إليك!</b>\n\n⚡ <b>يرجى فتح التطبيق لمراجعة تفاصيل العميل ومكان العطل وبدء التنفيذ.</b>`, true);
     }
 
     async function sendTelegramUrgentAlert(targetTechName, customerName) {
       const techObj = appAccounts.find(a => a.name === targetTechName || a.username === targetTechName);
       const chatId = (techObj && techObj.telegramChatId) ? techObj.telegramChatId : ADMIN_TELEGRAM_CHAT;
-      const urgentMessage = `🚨 <b>تنبيه استعجال عاجل من الإدارة!</b>\n\nالعطل الخاص بالعميل <b>${customerName}</b> متأخر جدا ومهم للغاية، <b>اذهب إليه فورا.</b> ⚡`;
-      await sendTelegramMessage(chatId, urgentMessage, true);
+      await sendTelegramMessage(chatId, `🚨 <b>تنبيه استعجال عاجل من الإدارة!</b>\n\nالعطل الخاص بالعميل <b>${customerName}</b> متأخر جدا ومهم للغاية، <b>اذهب إليه فورا.</b> ⚡`, true);
     }
 
     async function sendTelegramReminderAlert(targetTechName, formattedText) {
       const techObj = appAccounts.find(a => a.name === targetTechName || a.username === targetTechName);
       const chatId = (techObj && techObj.telegramChatId) ? techObj.telegramChatId : ADMIN_TELEGRAM_CHAT;
-      const reminderMessage = `⏰ <b>تذكير من الإدارة بالإتمام</b>\n\n${formattedText}`;
-      await sendTelegramMessage(chatId, reminderMessage, true);
+      await sendTelegramMessage(chatId, `⏰ <b>تذكير من الإدارة بالإتمام</b>\n\n${formattedText}`, true);
     }
 
     async function sendNtfyPush(title, message, priority = 'urgent') {
@@ -785,12 +1075,7 @@
         await fetch(`https://ntfy.sh/${NTFY_TOPIC}`, {
           method: 'POST',
           body: message,
-          headers: {
-            'Title': title,
-            'Priority': priority,
-            'Tags': 'warning,wrench',
-            'Content-Type': 'text/plain; charset=utf-8'
-          }
+          headers: { 'Title': title, 'Priority': priority, 'Tags': 'warning,wrench', 'Content-Type': 'text/plain; charset=utf-8' }
         });
       } catch (err) {}
     }
@@ -819,32 +1104,24 @@
 
     function markOrderAsSeenOnAppLogin() {
       if (!currentUser || currentUser.role !== 'tech') return;
-      
       fetch(`${FIREBASE_DB}/bonus_system_data/orders.json`)
         .then(res => res.json())
         .then(orders => {
           if (Array.isArray(orders)) {
             let updated = false;
             const timeNow = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-
             orders.forEach(o => {
               if (o.tech === currentUser.name && o.status !== 'done' && !o.seenAt) {
-                o.seenAt = timeNow;
-                o.seenBy = currentUser.name;
-                updated = true;
+                o.seenAt = timeNow; o.seenBy = currentUser.name; updated = true;
               }
             });
-
             if (updated) {
               return fetch(`${FIREBASE_DB}/bonus_system_data/orders.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(orders)
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orders)
               });
             }
           }
-        })
-        .catch(() => {});
+        }).catch(() => {});
     }
 
     function forceLightModeEverywhere() {
@@ -857,40 +1134,27 @@
 
     function notifyNative(title, message) {
       try {
-        if (window.AndroidAPI && typeof window.AndroidAPI.showNotification === 'function') {
-          window.AndroidAPI.showNotification(String(title), String(message));
-        } else if (window.Android && typeof window.Android.showNotification === 'function') {
-          window.Android.showNotification(String(title), String(message));
-        } else if ("Notification" in window && Notification.permission === "granted") {
-          new Notification(title, { body: message });
-        }
+        if (window.AndroidAPI && typeof window.AndroidAPI.showNotification === 'function') window.AndroidAPI.showNotification(String(title), String(message));
+        else if (window.Android && typeof window.Android.showNotification === 'function') window.Android.showNotification(String(title), String(message));
+        else if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body: message });
       } catch (e) {}
     }
 
     function toastNative(msg) {
       try {
         if (window.AndroidAPI && typeof window.AndroidAPI.showToast === 'function') {
-          window.AndroidAPI.showToast(String(msg));
-          return;
+          window.AndroidAPI.showToast(String(msg)); return;
         }
       } catch (e) {}
       alert(msg);
     }
 
     async function requestWakeLock() {
-      try {
-        if ('wakeLock' in navigator) {
-          await navigator.wakeLock.request('screen');
-        }
-      } catch (err) {}
+      try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (err) {}
     }
 
     function requestNotificationPermission() {
-      try {
-        if ("Notification" in window && Notification.permission !== "granted") {
-          Notification.requestPermission();
-        }
-      } catch (e) {}
+      try { if ("Notification" in window && Notification.permission !== "granted") Notification.requestPermission(); } catch (e) {}
     }
 
     function getToday() {
@@ -899,62 +1163,36 @@
     }
 
     function getYesterday() {
-      const d = new Date();
-      d.setDate(d.getDate() - 1);
+      const d = new Date(); d.setDate(d.getDate() - 1);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function getOrderTimeBadge(orderDate) {
       if (!orderDate) return '';
-      const today = getToday();
-      const yesterday = getYesterday();
-
-      if (orderDate === today) {
-        return `<span class="badge badge-time-today">اليوم 🟢</span>`;
-      } else if (orderDate === yesterday) {
-        return `<span class="badge badge-time-yesterday">أمس ⚠️</span>`;
-      } else {
-        return `<span class="badge badge-time-older">📅 ${orderDate}</span>`;
-      }
+      const today = getToday(), yesterday = getYesterday();
+      if (orderDate === today) return `<span class="badge badge-time-today">اليوم 🟢</span>`;
+      if (orderDate === yesterday) return `<span class="badge badge-time-yesterday">أمس ⚠️</span>`;
+      return `<span class="badge badge-time-older">📅 ${orderDate}</span>`;
     }
 
     function checkOrderDelay(order) {
       if (order.status === 'done') return { isDelayed: false, hours: 0 };
-
-      const now = Date.now();
-      const created = Number(order.createdAt) || 0;
-      const today = getToday();
-
-      if (order.date && order.date !== today) {
-        return { isDelayed: true, hours: 'سابق' };
-      }
-
+      const now = Date.now(), created = Number(order.createdAt) || 0, today = getToday();
+      if (order.date && order.date !== today) return { isDelayed: true, hours: 'سابق' };
       if (created > 0) {
         const diffHours = (now - created) / (1000 * 60 * 60);
-        if (diffHours >= 3) {
-          return { isDelayed: true, hours: Math.floor(diffHours) };
-        }
+        if (diffHours >= 3) return { isDelayed: true, hours: Math.floor(diffHours) };
       }
-
       return { isDelayed: false, hours: 0 };
     }
 
     function formatLastSeen(timestamp) {
       if (!timestamp) return 'لم يسجل دخول بعد';
       const diffMinutes = Math.floor((Date.now() - timestamp) / 60000);
-
       if (diffMinutes < 1) return 'الآن';
-      if (diffMinutes === 1) return 'منذ دقيقة';
-      if (diffMinutes === 2) return 'منذ دقيقتين';
-      if (diffMinutes >= 3 && diffMinutes <= 10) return `منذ ${diffMinutes} دقائق`;
       if (diffMinutes < 60) return `منذ ${diffMinutes} دقيقة`;
-      
       const diffHours = Math.floor(diffMinutes / 60);
-      if (diffHours === 1) return 'منذ ساعة';
-      if (diffHours === 2) return 'منذ ساعتين';
-      if (diffHours >= 3 && diffHours <= 10) return `منذ ${diffHours} ساعات`;
       if (diffHours < 24) return `منذ ${diffHours} ساعة`;
-
       const date = new Date(timestamp);
       return `${date.toLocaleDateString('ar-EG')} ${date.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
     }
@@ -965,37 +1203,26 @@
           const AudioContext = window.AudioContext || window.webkitAudioContext;
           if (AudioContext) globalAudioCtx = new AudioContext();
         }
-        if (globalAudioCtx && globalAudioCtx.state === 'suspended') {
-          globalAudioCtx.resume();
-        }
+        if (globalAudioCtx && globalAudioCtx.state === 'suspended') globalAudioCtx.resume();
       } catch(e) {}
     }
 
     function stopAlertChimeNow() {
       isChimePlaying = false;
-      if (activeChimeNodes && activeChimeNodes.length > 0) {
-        activeChimeNodes.forEach(node => {
-          try { node.stop(); } catch(e){}
-        });
-        activeChimeNodes = [];
-      }
-      if (navigator.vibrate) {
-        try { navigator.vibrate(0); } catch(e){}
-      }
+      activeChimeNodes.forEach(node => { try { node.stop(); } catch(e){} });
+      activeChimeNodes = [];
+      if (navigator.vibrate) try { navigator.vibrate(0); } catch(e){}
     }
 
     function playTone(freq, start, duration) {
       if (!globalAudioCtx || !isChimePlaying) return;
       try {
-        const osc = globalAudioCtx.createOscillator();
-        const gain = globalAudioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(globalAudioCtx.destination);
+        const osc = globalAudioCtx.createOscillator(), gain = globalAudioCtx.createGain();
+        osc.connect(gain); gain.connect(globalAudioCtx.destination);
         osc.frequency.setValueAtTime(freq, start);
         gain.gain.setValueAtTime(0.25, start);
         gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
-        osc.start(start);
-        osc.stop(start + duration);
+        osc.start(start); osc.stop(start + duration);
         activeChimeNodes.push(osc);
       } catch(e) {}
     }
@@ -1005,24 +1232,13 @@
       if (!globalAudioCtx) return;
       stopAlertChimeNow();
       isChimePlaying = true;
-
       const t = globalAudioCtx.currentTime;
       for (let i = 0; i < 3; i++) {
         const offset = i * 0.45;
-        if (isDeduct) {
-          playTone(520, t + offset, 0.16);
-          playTone(440, t + offset + 0.1, 0.2);
-        } else {
-          playTone(587.33, t + offset, 0.12);
-          playTone(880, t + offset + 0.12, 0.2);
-        }
+        if (isDeduct) { playTone(520, t + offset, 0.16); playTone(440, t + offset + 0.1, 0.2); }
+        else { playTone(587.33, t + offset, 0.12); playTone(880, t + offset + 0.12, 0.2); }
       }
-
-      if (navigator.vibrate) {
-        try { 
-          navigator.vibrate([200, 80, 200]); 
-        } catch(e){}
-      }
+      if (navigator.vibrate) try { navigator.vibrate([200, 80, 200]); } catch(e){}
     }
 
     function sendTechHeartbeat() {
@@ -1031,54 +1247,28 @@
       currentUser.lastSeen = now;
       const meInList = appAccounts.find(a => a.id === currentUser.id);
       if (meInList) meInList.lastSeen = now;
-
       fetch(`${FIREBASE_DB}/bonus_system_data/presence/${currentUser.id}.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lastSeen: now, techName: currentUser.name })
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lastSeen: now, techName: currentUser.name })
       }).catch(() => {});
     }
 
     function checkIncomingAlerts(data) {
       if (!currentUser || !data) return;
-
       if (currentUser.role === 'tech' && data.latestOrderAlert && data.latestOrderAlert.targetTech === currentUser.name) {
         const alert = data.latestOrderAlert;
         const dismissed = localStorage.getItem('last_dismissed_ord_' + currentUser.name);
         if (alert.alertId && alert.alertId !== dismissed && alert.alertId !== lastOrderAlertId) {
           lastOrderAlertId = alert.alertId;
           const modalTitleEl = document.getElementById('orderAlertModalTitle');
-          if (alert.alertType === 'reminder') {
-            modalTitleEl.innerText = 'تذكير بإتمام الطلب! ⏰';
-            modalTitleEl.style.color = '#0284c7';
-          } else if (alert.alertType === 'urgent') {
-            modalTitleEl.innerText = 'تنبيه استعجال عاجل! 🚨';
-            modalTitleEl.style.color = '#dc2626';
-          } else {
-            modalTitleEl.innerText = 'طلب جديد مسند إليك!';
-            modalTitleEl.style.color = '#2563eb';
-          }
-
+          modalTitleEl.innerText = alert.alertType === 'reminder' ? 'تذكير بإتمام الطلب! ⏰' : (alert.alertType === 'urgent' ? 'تنبيه استعجال عاجل! 🚨' : 'طلب جديد مسند إليك!');
           document.getElementById('alertCustName').innerText = alert.customer || 'عميل';
           document.getElementById('alertJobTypeBadge').innerText = alert.jobType || 'عطل';
           document.getElementById('alertCustPhone').innerText = alert.phone || 'بدون رقم';
-          
           const descRow = document.getElementById('alertDescRow');
-          if (alert.desc && alert.desc.trim()) {
-            document.getElementById('alertCustDesc').innerText = alert.desc;
-            descRow.style.display = 'block';
-          } else {
-            descRow.style.display = 'none';
-          }
-          
+          if (alert.desc && alert.desc.trim()) { document.getElementById('alertCustDesc').innerText = alert.desc; descRow.style.display = 'block'; }
+          else descRow.style.display = 'none';
           const callBtn = document.getElementById('alertCallBtn');
-          if (alert.phone) {
-            callBtn.href = `tel:${alert.phone}`;
-            callBtn.classList.remove('hidden');
-          } else {
-            callBtn.classList.add('hidden');
-          }
-
+          if (alert.phone) { callBtn.href = `tel:${alert.phone}`; callBtn.classList.remove('hidden'); } else callBtn.classList.add('hidden');
           document.getElementById('modalOrderAlert').classList.remove('hidden');
           triggerAlertChime(false);
           notifyNative(modalTitleEl.innerText, `العميل: ${alert.customer} (${alert.jobType})`);
@@ -1092,47 +1282,11 @@
         if (alert.bonusId && alert.bonusId !== dismissed && alert.bonusId !== lastBonusAlertId) {
           lastBonusAlertId = alert.bonusId;
           const isNeg = Number(alert.amount) < 0;
-          const box = document.getElementById('bonusAlertBox');
-          const card = document.getElementById('bonusAlertCard');
-          const title = document.getElementById('bonusAlertTitle');
-          const icon = document.getElementById('bonusAlertIcon');
-          const label = document.getElementById('bonusAlertLabel');
-          const amt = document.getElementById('bonusAlertAmount');
-          const btn = document.getElementById('bonusAlertBtn');
-
-          if (isNeg) {
-            box.style.borderColor = '#ef4444';
-            card.style.backgroundColor = '#fff5f5';
-            title.innerText = 'تنبيه: تم تسجيل خصم / سلفة';
-            title.style.color = '#ef4444';
-            icon.innerText = '⚠️';
-            label.innerText = 'المبلغ المخصوم:';
-            label.style.color = '#ef4444';
-            amt.innerText = `${alert.amount} ج`;
-            amt.style.color = '#ef4444';
-            btn.style.backgroundColor = '#ef4444';
-          } else {
-            box.style.borderColor = '#10b981';
-            card.style.backgroundColor = '#ecfdf5';
-            title.innerText = 'مبروك! نزل لك بونص جديد 🎁';
-            title.style.color = '#059669';
-            icon.innerText = '🎁';
-            label.innerText = 'المبلغ المضاف:';
-            label.style.color = '#059669';
-            amt.innerText = `+${alert.amount} ج`;
-            amt.style.color = '#059669';
-            btn.style.backgroundColor = '#10b981';
-          }
-
-          document.getElementById('bonusAlertReason').innerText = alert.reason ? `السبب: ${alert.reason}` : (isNeg ? 'خصم مالي' : 'مكافأة إنجاز');
+          document.getElementById('bonusAlertTitle').innerText = isNeg ? 'تنبيه: تم تسجيل خصم / سلفة' : 'مبروك! نزل لك بونص جديد 🎁';
+          document.getElementById('bonusAlertReason').innerText = alert.reason ? `السبب: ${alert.reason}` : '';
+          document.getElementById('bonusAlertAmount').innerText = `${isNeg ? '' : '+'}${alert.amount} ج`;
           document.getElementById('modalBonusAlert').classList.remove('hidden');
           triggerAlertChime(isNeg);
-
-          if (isNeg) {
-            notifyNative('تنبيه خصم مالي ⚠️', `تم خصم ${Math.abs(alert.amount)} ج - السبب: ${alert.reason || 'خصم'}`);
-          } else {
-            notifyNative('مبروك! نزل لك بونص جديد 🎁', `المبلغ: +${alert.amount} ج - السبب: ${alert.reason || 'مكافأة'}`);
-          }
           syncDown(true);
         }
       }
@@ -1140,32 +1294,12 @@
       if (currentUser.role === 'admin' && data.latestAdminAlert) {
         const aAlert = data.latestAdminAlert;
         const processedAdminAlertId = localStorage.getItem('last_processed_admin_alert_id');
-        
         if (aAlert.id && aAlert.id !== processedAdminAlertId) {
           localStorage.setItem('last_processed_admin_alert_id', aAlert.id);
-          
           document.getElementById('adminNotifTech').innerText = aAlert.tech || 'الفني';
           document.getElementById('adminNotifCust').innerText = aAlert.customer || 'العميل';
           document.getElementById('adminNotifDetail').innerText = aAlert.detail || 'بدون تفاصيل';
-
-          const icon = document.getElementById('adminNotifIcon');
-          const title = document.getElementById('adminNotifTitle');
-          const box = document.getElementById('adminNotifBox');
-
-          if (aAlert.type === 'done') {
-            box.style.borderColor = '#10b981';
-            title.innerText = '✅ تم حل الطلب بواسطة الفني';
-            title.style.color = '#059669';
-            icon.innerText = '🎉';
-            notifyNative('تم حل عطل بنجاح ✅', `الفني: ${aAlert.tech} أنهى عطل ${aAlert.customer}`);
-          } else {
-            box.style.borderColor = '#f59e0b';
-            title.innerText = '⏳ قام الفني بتأجيل الطلب';
-            title.style.color = '#d97706';
-            icon.innerText = '⏳';
-            notifyNative('تأجيل موعد عطل ⏳', `الفني: ${aAlert.tech} قام بتأجيل طلب ${aAlert.customer}`);
-          }
-
+          document.getElementById('adminNotifTitle').innerText = aAlert.type === 'done' ? '✅ تم حل الطلب بواسطة الفني' : '⏳ قام الفني بتأجيل الطلب';
           document.getElementById('modalAdminNotification').classList.remove('hidden');
           triggerAlertChime(false);
           syncDown(true);
@@ -1173,117 +1307,59 @@
       }
     }
 
-    function dismissAdminNotification() {
-      stopAlertChimeNow();
-      document.getElementById('modalAdminNotification').classList.add('hidden');
-    }
-
-    function dismissOrderAlert() {
-      stopAlertChimeNow();
-      if (lastOrderAlertId && currentUser) {
-        localStorage.setItem('last_dismissed_ord_' + currentUser.name, lastOrderAlertId);
-      }
-      document.getElementById('modalOrderAlert').classList.add('hidden');
-    }
-
-    function dismissBonusAlert() {
-      stopAlertChimeNow();
-      if (lastBonusAlertId && currentUser) {
-        localStorage.setItem('last_dismissed_bn_' + currentUser.name, lastBonusAlertId);
-      }
-      document.getElementById('modalBonusAlert').classList.add('hidden');
-    }
+    function dismissAdminNotification() { stopAlertChimeNow(); document.getElementById('modalAdminNotification').classList.add('hidden'); }
+    function dismissOrderAlert() { stopAlertChimeNow(); if (lastOrderAlertId && currentUser) localStorage.setItem('last_dismissed_ord_' + currentUser.name, lastOrderAlertId); document.getElementById('modalOrderAlert').classList.add('hidden'); }
+    function dismissBonusAlert() { stopAlertChimeNow(); if (lastBonusAlertId && currentUser) localStorage.setItem('last_dismissed_bn_' + currentUser.name, lastBonusAlertId); document.getElementById('modalBonusAlert').classList.add('hidden'); }
 
     function handleLogin() {
-      unlockAudioSystem();
-      requestNotificationPermission();
-      requestWakeLock();
-      forceLightModeEverywhere();
-
+      unlockAudioSystem(); requestNotificationPermission(); requestWakeLock(); forceLightModeEverywhere();
       const u = (document.getElementById('logUser').value || '').trim().toLowerCase();
       const p = (document.getElementById('logPass').value || '').trim();
-
-      let user = appAccounts.find(a => a.username.toLowerCase() === u && a.pass === p);
-
+      const user = appAccounts.find(a => a.username.toLowerCase() === u && a.pass === p);
       if (user) {
         currentUser = user;
-        try {
-          localStorage.setItem('saved_active_user', JSON.stringify(currentUser));
-        } catch(e) {}
-        
+        try { localStorage.setItem('saved_active_user', JSON.stringify(currentUser)); } catch(e) {}
         markOrderAsSeenOnAppLogin();
-
         showUserScreen();
         if (currentUser.role === 'tech') sendTechHeartbeat();
-      } else {
-        toastNative('اسم المستخدم أو كلمة المرور غير صحيحة!');
-      }
+      } else toastNative('اسم المستخدم أو كلمة المرور غير صحيحة!');
     }
 
     function handleLogout() {
-      stopAlertChimeNow();
-      currentUser = null;
-      try {
-        localStorage.removeItem('saved_active_user');
-        localStorage.removeItem('admin_current_page');
-        localStorage.removeItem('admin_current_tab');
-      } catch(e) {}
-      document.getElementById('screenAdmin').classList.add('hidden');
-      document.getElementById('screenOrdersPage').classList.add('hidden');
-      document.getElementById('screenSettingsPage').classList.add('hidden');
-      document.getElementById('screenTech').classList.add('hidden');
-      document.getElementById('modalOrderAlert').classList.add('hidden');
-      document.getElementById('modalBonusAlert').classList.add('hidden');
-      document.getElementById('modalTechBonusHistory').classList.add('hidden');
-      document.getElementById('modalAdminNotification').classList.add('hidden');
-      document.getElementById('modalEditOrder').classList.add('hidden');
+      stopAlertChimeNow(); currentUser = null;
+      try { localStorage.removeItem('saved_active_user'); localStorage.removeItem('admin_current_page'); localStorage.removeItem('admin_current_tab'); } catch(e) {}
+      ['screenAdmin','screenOrdersPage','screenSettingsPage','screenTech','modalOrderAlert','modalBonusAlert','modalTechBonusHistory','modalAdminNotification','modalEditOrder'].forEach(id => document.getElementById(id).classList.add('hidden'));
       document.getElementById('screenLogin').classList.remove('hidden');
     }
 
     function showUserScreen() {
-      try {
-        forceLightModeEverywhere();
-        if (!currentUser) {
-          document.getElementById('screenLogin').classList.remove('hidden');
-          return;
-        }
-
-        document.getElementById('screenLogin').classList.add('hidden');
-
-        if (currentUser.role === 'admin') {
-          document.getElementById('screenTech').classList.add('hidden');
-          document.getElementById('adminDate').innerText = getToday();
-
-          const savedPage = localStorage.getItem('admin_current_page') || 'home';
-          const savedTab = localStorage.getItem('admin_current_tab') || 'pending';
-
-          if (savedPage === 'orders') {
-            openOrdersPage(savedTab);
-          } else if (savedPage === 'settings') {
-            openSettingsPage();
-          } else {
-            document.getElementById('screenOrdersPage').classList.add('hidden');
-            document.getElementById('screenSettingsPage').classList.add('hidden');
-            document.getElementById('screenAdmin').classList.remove('hidden');
-            renderAdmin();
-          }
-        } else {
-          document.getElementById('screenAdmin').classList.add('hidden');
+      forceLightModeEverywhere();
+      if (!currentUser) { document.getElementById('screenLogin').classList.remove('hidden'); return; }
+      document.getElementById('screenLogin').classList.add('hidden');
+      if (currentUser.role === 'admin') {
+        document.getElementById('screenTech').classList.add('hidden');
+        document.getElementById('adminDate').innerText = getToday();
+        const savedPage = localStorage.getItem('admin_current_page') || 'home';
+        const savedTab = localStorage.getItem('admin_current_tab') || 'pending';
+        if (savedPage === 'orders') openOrdersPage(savedTab);
+        else if (savedPage === 'settings') openSettingsPage();
+        else {
           document.getElementById('screenOrdersPage').classList.add('hidden');
           document.getElementById('screenSettingsPage').classList.add('hidden');
-          document.getElementById('screenTech').classList.remove('hidden');
-          document.getElementById('techDispName').innerText = currentUser.name || 'الفني';
-          renderTech();
+          document.getElementById('screenAdmin').classList.remove('hidden');
+          renderAdmin();
         }
-      } catch(err) {
-        document.getElementById('screenLogin').classList.remove('hidden');
+      } else {
+        document.getElementById('screenAdmin').classList.add('hidden');
+        document.getElementById('screenOrdersPage').classList.add('hidden');
+        document.getElementById('screenSettingsPage').classList.add('hidden');
+        document.getElementById('screenTech').classList.remove('hidden');
+        document.getElementById('techDispName').innerText = currentUser.name || 'الفني';
+        switchTechTab(techCurrentTab);
       }
     }
 
-    function triggerManualSync() {
-      syncDown(true);
-      toastNative('تم تحديث البيانات من السحابة بنجاح ✓');
-    }
+    function triggerManualSync() { syncDown(true); toastNative('تم تحديث البيانات من السحابة بنجاح ✓'); }
 
     function openSettingsPage() {
       localStorage.setItem('admin_current_page', 'settings');
@@ -1294,7 +1370,8 @@
       populateSettingsTechSelects();
       loadSelectedTechData();
       renderBonusHistoryLog();
-
+      renderAdminMaterialPrices();
+      renderAdminMaterialLogs();
       document.getElementById('screenAdmin').classList.add('hidden');
       document.getElementById('screenOrdersPage').classList.add('hidden');
       document.getElementById('screenSettingsPage').classList.remove('hidden');
@@ -1314,10 +1391,7 @@
       const dedSel = document.getElementById('deductTechSelect');
       const hisSel = document.getElementById('historyFilterTech');
       const techs = appAccounts.filter(a => a.role === 'tech');
-      setSel.innerHTML = '';
-      dedSel.innerHTML = '';
-      hisSel.innerHTML = '<option value="all">👥 جميع الفنيين</option>';
-
+      setSel.innerHTML = ''; dedSel.innerHTML = ''; hisSel.innerHTML = '<option value="all">👥 جميع الفنيين</option>';
       techs.forEach(t => {
         setSel.innerHTML += `<option value="${t.id}">${t.name} (@${t.username})</option>`;
         dedSel.innerHTML += `<option value="${t.name}">${t.name}</option>`;
@@ -1326,8 +1400,7 @@
     }
 
     function loadSelectedTechData() {
-      const selId = document.getElementById('settingsTechSelect').value;
-      const tech = appAccounts.find(a => a.id == selId);
+      const tech = appAccounts.find(a => a.id == document.getElementById('settingsTechSelect').value);
       if (tech) {
         document.getElementById('settingsTechBal').value = tech.accumulatedBonus || 0;
         document.getElementById('settingsTechName').value = tech.name;
@@ -1340,98 +1413,43 @@
     function renderBonusHistoryLog() {
       const container = document.getElementById('bonusHistoryLogList');
       const filter = document.getElementById('historyFilterTech').value;
-      container.innerHTML = '';
-
-      let records = bonusRecords;
-      if (filter !== 'all') {
-        records = records.filter(b => b.tech === filter);
-      }
-
-      if (records.length === 0) {
-        container.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:11px; padding:12px;">لا توجد حركات مسجلة</p>';
-        return;
-      }
-
-      records.forEach(b => {
+      const records = filter === 'all' ? bonusRecords : bonusRecords.filter(b => b.tech === filter);
+      if (!records.length) { container.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:11px; padding:12px;">لا توجد حركات مسجلة</p>'; return; }
+      container.innerHTML = records.map(b => {
         const isNeg = Number(b.amount) < 0;
-        const color = isNeg ? '#ef4444' : '#10b981';
-        const sign = isNeg ? '' : '+';
-
-        container.innerHTML += `
-          <div style="display:flex; justify-content:space-between; align-items:center; background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px 10px; margin-bottom:5px;">
-            <div>
-              <strong style="font-size:12px; color:#1e293b; display:block;">${b.tech}</strong>
-              <span style="font-size:10px; color:#64748b;">${b.date} • ${b.reason || 'بدون سبب'}</span>
-            </div>
-            <strong style="font-size:12px; color:${color}; direction:ltr;">${sign}${b.amount} ج</strong>
-          </div>
-        `;
-      });
+        return `<div style="display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:6px 10px; margin-bottom:5px;">
+          <div><strong style="font-size:12px; color:#1e293b; display:block;">${b.tech}</strong><span style="font-size:10px; color:#64748b;">${b.date} • ${b.reason || 'بدون سبب'}</span></div>
+          <strong style="font-size:12px; color:${isNeg ? '#ef4444' : '#10b981'}; direction:ltr;">${isNeg ? '' : '+'}${b.amount} ج</strong>
+        </div>`;
+      }).join('');
     }
 
     function clearAllBonusRecords() {
-      if (confirm('هل أنت متأكد من مسح سجل الحركات؟ (لن يتم المساس بأرصدة الفنيين الحالية)')) {
-        bonusRecords = [];
-        renderBonusHistoryLog();
-        syncUp();
-        toastNative('تم تفريغ سجل الحركات بنجاح ✓');
-      }
+      if (confirm('مسح سجل الحركات؟')) { bonusRecords = []; renderBonusHistoryLog(); syncUp(); }
     }
 
     function openTechBonusHistory() {
       if (!currentUser) return;
       const listContainer = document.getElementById('techBonusHistoryList');
-      listContainer.innerHTML = '';
-
       const myRecords = bonusRecords.filter(b => b.tech === currentUser.name);
-
-      if (myRecords.length === 0) {
-        listContainer.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:18px;">لا توجد مكافآت أو خصومات مسجلة بعد</p>';
-      } else {
-        myRecords.forEach(b => {
-          const isNeg = Number(b.amount) < 0;
-          const color = isNeg ? '#ef4444' : '#059669';
-          const bg = isNeg ? '#fff5f5' : '#ecfdf5';
-          const sign = isNeg ? '' : '+';
-
-          listContainer.innerHTML += `
-            <div style="display:flex; justify-content:space-between; align-items:center; background-color:${bg}; border:1.5px solid ${isNeg ? '#fecdd3' : '#a7f3d0'}; border-radius:10px; padding:8px 12px; margin-bottom:6px;">
-              <div>
-                <strong style="font-size:12px; color:#1e293b; display:block;">${b.reason || (isNeg ? 'خصم مالي' : 'مكافأة إنجاز')}</strong>
-                <span style="font-size:10px; color:#64748b;">التاريخ: ${b.date}</span>
-              </div>
-              <strong style="font-size:13px; color:${color}; direction:ltr;">${sign}${b.amount} ج</strong>
-            </div>
-          `;
-        });
-      }
-
+      listContainer.innerHTML = myRecords.length ? myRecords.map(b => {
+        const isNeg = Number(b.amount) < 0;
+        return `<div style="display:flex; justify-content:space-between; align-items:center; background:${isNeg ? '#fff5f5' : '#ecfdf5'}; border:1.5px solid ${isNeg ? '#fecdd3' : '#a7f3d0'}; border-radius:10px; padding:8px 12px; margin-bottom:6px;">
+          <div><strong style="font-size:12px; color:#1e293b; display:block;">${b.reason || (isNeg ? 'خصم مالي' : 'مكافأة إنجاز')}</strong><span style="font-size:10px; color:#64748b;">التاريخ: ${b.date}</span></div>
+          <strong style="font-size:13px; color:${isNeg ? '#ef4444' : '#059669'}; direction:ltr;">${isNeg ? '' : '+'}${b.amount} ج</strong>
+        </div>`;
+      }).join('') : '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:18px;">لا توجد مكافآت أو خصومات مسجلة بعد</p>';
       document.getElementById('modalTechBonusHistory').classList.remove('hidden');
     }
 
-    function closeTechBonusHistory() {
-      document.getElementById('modalTechBonusHistory').classList.add('hidden');
-    }
+    function closeTechBonusHistory() { document.getElementById('modalTechBonusHistory').classList.add('hidden'); }
 
     function clearSelectedTechOrdersHistory() {
-      const selId = document.getElementById('settingsTechSelect').value;
-      const tech = appAccounts.find(a => a.id == selId);
+      const tech = appAccounts.find(a => a.id == document.getElementById('settingsTechSelect').value);
       if (!tech) return;
-
-      const techOrdersCount = appOrders.filter(o => o.tech === tech.name).length;
-      if (techOrdersCount === 0) {
-        return toastNative(`لا توجد طلبات مسجلة باسم الفني (${tech.name}) حالياً.`);
-      }
-
-      if (confirm(`هل أنت متأكد من مسح جميع طلبات الفني (${tech.name}) بالكامل؟ (عددها: ${techOrdersCount})`)) {
+      if (confirm(`مسح جميع طلبات الفني (${tech.name})؟`)) {
         appOrders = appOrders.filter(o => o.tech !== tech.name);
-        renderAdmin();
-        fetch(`${FIREBASE_DB}/bonus_system_data/orders.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(appOrders)
-        }).catch(() => {});
-        toastNative(`تم مسح سجل طلبات (${tech.name}) بنجاح ✓`);
+        renderAdmin(); pushOrdersToCloud();
       }
     }
 
@@ -1439,181 +1457,77 @@
       const techName = document.getElementById('deductTechSelect').value;
       const amount = Number(document.getElementById('deductAmount').value);
       const reason = document.getElementById('deductReason').value.trim() || 'سلفة / خصم كاش';
-
       if (!amount || amount <= 0) return toastNative('أدخل مبلغ خصم صحيح');
-
       const techObj = appAccounts.find(a => a.name === techName);
       if (techObj) {
         techObj.accumulatedBonus = Math.max(0, (Number(techObj.accumulatedBonus) || 0) - amount);
-        bonusRecords.unshift({ id: Date.now(), tech: techName, amount: -amount, reason: reason, date: getToday() });
-
-        fetch(`${FIREBASE_DB}/bonus_system_data/latestBonusAlert.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            bonusId: 'DED-' + Date.now(), 
-            targetTech: techName, 
-            amount: -amount, 
-            reason: reason, 
-            sentAt: Date.now() 
-          })
-        }).catch(() => {});
-
-        const tgDeductMsg = `⚠️ <b>تنبيه خصم مالي</b>\n\n👤 <b>الفني:</b> ${techName}\n🔻 <b>المبلغ:</b> -${amount} ج\n📝 <b>السبب:</b> ${reason}\n💰 <b>إجمالي رصيدك المتبقي:</b> ${techObj.accumulatedBonus} ج`;
-        sendTelegramMessage(techObj.telegramChatId || ADMIN_TELEGRAM_CHAT, tgDeductMsg, true);
-
-        document.getElementById('deductAmount').value = '';
-        document.getElementById('deductReason').value = '';
-        loadSelectedTechData();
-        renderBonusHistoryLog();
-        renderAdmin();
-        syncUp();
-        toastNative(`تم خصم ${amount} ج من حساب (${techName}) بنجاح ➖`);
+        bonusRecords.unshift({ id: Date.now(), tech: techName, amount: -amount, reason, date: getToday() });
+        document.getElementById('deductAmount').value = ''; document.getElementById('deductReason').value = '';
+        loadSelectedTechData(); renderBonusHistoryLog(); renderAdmin(); syncUp();
       }
     }
 
     function updateSelectedTechBalance() {
-      const selId = document.getElementById('settingsTechSelect').value;
+      const tech = appAccounts.find(a => a.id == document.getElementById('settingsTechSelect').value);
       const newBal = Number(document.getElementById('settingsTechBal').value);
-      if (isNaN(newBal) || newBal < 0) return toastNative('أدخل رقم رصيد صحيح');
-      const tech = appAccounts.find(a => a.id == selId);
-      if (tech) {
-        tech.accumulatedBonus = newBal;
-        renderAdmin();
-        syncUp();
-        toastNative(`تم تثبيت رصيد (${tech.name}) إلى ${newBal} ج ✓`);
-      }
+      if (tech && !isNaN(newBal) && newBal >= 0) { tech.accumulatedBonus = newBal; renderAdmin(); syncUp(); toastNative('تم التحديث ✓'); }
     }
 
     function saveSelectedTechAccount() {
-      const selId = document.getElementById('settingsTechSelect').value;
-      const newName = document.getElementById('settingsTechName').value.trim();
-      const newUser = document.getElementById('settingsTechUser').value.trim();
-      const newPass = document.getElementById('settingsTechPass').value.trim();
-      const newTgId = document.getElementById('settingsTechTelegram').value.trim();
-
-      if (!newName || !newUser || !newPass) return toastNative('يرجى ملء جميع الخانات');
-      const tech = appAccounts.find(a => a.id == selId);
-      if (tech) {
-        const oldName = tech.name;
-        tech.name = newName;
-        tech.username = newUser;
-        tech.pass = newPass;
-        tech.telegramChatId = newTgId;
-
-        if (oldName !== newName) {
-          appOrders.forEach(o => { if (o.tech === oldName) o.tech = newName; });
-          bonusRecords.forEach(b => { if (b.tech === oldName) b.tech = newName; });
-        }
-        populateSettingsTechSelects();
-        renderAdmin();
-        syncUp();
-        toastNative('تم حفظ وتحديث بيانات الفني وتليجرام بنجاح ✓');
+      const tech = appAccounts.find(a => a.id == document.getElementById('settingsTechSelect').value);
+      if (!tech) return;
+      const oldName = tech.name;
+      tech.name = document.getElementById('settingsTechName').value.trim() || tech.name;
+      tech.username = document.getElementById('settingsTechUser').value.trim() || tech.username;
+      tech.pass = document.getElementById('settingsTechPass').value.trim() || tech.pass;
+      tech.telegramChatId = document.getElementById('settingsTechTelegram').value.trim();
+      if (oldName !== tech.name) {
+        appOrders.forEach(o => { if (o.tech === oldName) o.tech = tech.name; });
+        bonusRecords.forEach(b => { if (b.tech === oldName) b.tech = tech.name; });
       }
+      populateSettingsTechSelects(); renderAdmin(); syncUp(); toastNative('تم الحفظ ✓');
     }
 
     function deleteSelectedTechAccount() {
-      const selId = document.getElementById('settingsTechSelect').value;
-      const tech = appAccounts.find(a => a.id == selId);
-      if (!tech) return;
-      if (confirm(`حذف الفني (${tech.name}) نهائياً؟`)) {
-        appAccounts = appAccounts.filter(a => a.id != selId);
-        populateSettingsTechSelects();
-        loadSelectedTechData();
-        renderAdmin();
-        syncUp();
-        toastNative('تم حذف الفني.');
+      const id = document.getElementById('settingsTechSelect').value;
+      const tech = appAccounts.find(a => a.id == id);
+      if (tech && confirm(`حذف الفني (${tech.name})؟`)) {
+        appAccounts = appAccounts.filter(a => a.id != id);
+        populateSettingsTechSelects(); loadSelectedTechData(); renderAdmin(); syncUp();
       }
     }
 
     function addNewTechAccount() {
-      const name = document.getElementById('addTechName').value.trim();
-      const user = document.getElementById('addTechUser').value.trim();
-      const pass = document.getElementById('addTechPass').value.trim();
+      const name = document.getElementById('addTechName').value.trim(), user = document.getElementById('addTechUser').value.trim(), pass = document.getElementById('addTechPass').value.trim();
       const tgId = document.getElementById('addTechTelegram').value.trim();
-
-      if (!name || !user || !pass) return toastNative('يرجى ملء الاسم واليوزر والباسورد');
-      appAccounts.push({ 
-        id: Date.now(), 
-        role: 'tech', 
-        name, 
-        username: user, 
-        pass, 
-        accumulatedBonus: 0, 
-        lastSeen: 0,
-        telegramChatId: tgId || ''
-      });
-
-      document.getElementById('addTechName').value = '';
-      document.getElementById('addTechUser').value = '';
-      document.getElementById('addTechPass').value = '';
-      document.getElementById('addTechTelegram').value = '';
-
-      populateSettingsTechSelects();
-      loadSelectedTechData();
-      renderAdmin();
-      syncUp();
-      toastNative('تمت إضافة الفني وإعداد تليجرام بنجاح ➕');
+      if (!name || !user || !pass) return toastNative('يرجى ملء البيانات');
+      appAccounts.push({ id: Date.now(), role: 'tech', name, username: user, pass, accumulatedBonus: 0, lastSeen: 0, telegramChatId: tgId || '' });
+      ['addTechName','addTechUser','addTechPass','addTechTelegram'].forEach(id => document.getElementById(id).value = '');
+      populateSettingsTechSelects(); loadSelectedTechData(); renderAdmin(); syncUp(); toastNative('تمت الإضافة ➕');
     }
 
     function saveAdminCredentials() {
-      const u = document.getElementById('adminUserField').value.trim();
-      const p = document.getElementById('adminPassField').value.trim();
-      if (!u || !p) return toastNative('أدخل اسم المستخدم وكلمة المرور الجديدة');
       const adm = appAccounts.find(a => a.role === 'admin') || appAccounts[0];
-      adm.username = u; 
-      adm.pass = p;
-      if (currentUser && currentUser.role === 'admin') {
-        currentUser.username = u; 
-        currentUser.pass = p;
-        try {
-          localStorage.setItem('saved_active_user', JSON.stringify(currentUser));
-        } catch(e) {}
-      }
-      syncUp();
-      toastNative('تم تحديث وتأمين بيانات المدير بنجاح 💾');
+      adm.username = document.getElementById('adminUserField').value.trim() || adm.username;
+      adm.pass = document.getElementById('adminPassField').value.trim() || adm.pass;
+      syncUp(); toastNative('تم الحفظ 💾');
     }
 
     function saveNewOrder() {
       const nameInput = document.getElementById('newCustName');
-      const phoneInput = document.getElementById('newCustPhone');
-      const descInput = document.getElementById('newCustDesc');
-
       const name = nameInput.value.trim();
-      const phone = phoneInput.value.trim();
-      const jobType = document.getElementById('newJobType').value;
-      const desc = descInput.value.trim();
-      
-      if (!name) {
-        toastNative('أدخل اسم العميل أولاً');
-        nameInput.focus();
-        return;
-      }
-
-      const newOrder = {
+      if (!name) { toastNative('أدخل اسم العميل أولاً'); nameInput.focus(); return; }
+      appOrders.unshift({
         id: 'ORD-' + Date.now().toString().slice(-5),
         customer: name,
-        phone: phone,
-        jobType: jobType || 'عطل',
-        desc: desc || '',
-        tech: '',
-        status: 'pending',
-        postponeReason: '',
-        doneReason: '',
-        seenAt: '',
-        seenBy: '',
-        date: getToday(),
-        createdAt: Date.now()
-      };
-
-      appOrders.unshift(newOrder);
-
-      nameInput.value = '';
-      phoneInput.value = '';
-      descInput.value = '';
-      renderAdmin();
-      syncUp();
-      toastNative('تم حفظ الطلب في المعلق بنجاح ✓');
+        phone: document.getElementById('newCustPhone').value.trim(),
+        jobType: document.getElementById('newJobType').value || 'عطل',
+        desc: document.getElementById('newCustDesc').value.trim(),
+        tech: '', status: 'pending', postponeReason: '', doneReason: '', seenAt: '', seenBy: '',
+        date: getToday(), createdAt: Date.now()
+      });
+      ['newCustName','newCustPhone','newCustDesc'].forEach(id => document.getElementById(id).value = '');
+      renderAdmin(); syncUp(); toastNative('تم حفظ الطلب ✓');
     }
 
     function openEditOrderModal(orderId) {
@@ -1622,281 +1536,109 @@
       document.getElementById('editOrderId').value = ord.id;
       document.getElementById('editCustName').value = ord.customer;
       document.getElementById('editCustPhone').value = ord.phone || '';
-      
-      let curJob = ord.jobType || 'عطل';
-      if (curJob === 'معاينة') curJob = 'معاينه جديده';
-      document.getElementById('editJobType').value = curJob;
-
+      document.getElementById('editJobType').value = ord.jobType === 'معاينة' ? 'معاينه جديده' : (ord.jobType || 'عطل');
       document.getElementById('editCustDesc').value = ord.desc || '';
       document.getElementById('modalEditOrder').classList.remove('hidden');
     }
 
-    function closeEditOrderModal() {
-      document.getElementById('modalEditOrder').classList.add('hidden');
-    }
+    function closeEditOrderModal() { document.getElementById('modalEditOrder').classList.add('hidden'); }
 
     function submitEditOrder() {
-      const id = document.getElementById('editOrderId').value;
-      const ord = appOrders.find(o => o.id === id);
+      const ord = appOrders.find(o => o.id === document.getElementById('editOrderId').value);
       if (!ord) return;
-
-      const newName = document.getElementById('editCustName').value.trim();
-      if (!newName) return toastNative('اسم العميل مطلوب');
-
-      ord.customer = newName;
+      ord.customer = document.getElementById('editCustName').value.trim() || ord.customer;
       ord.phone = document.getElementById('editCustPhone').value.trim();
       ord.jobType = document.getElementById('editJobType').value;
       ord.desc = document.getElementById('editCustDesc').value.trim();
-
-      closeEditOrderModal();
-      renderAdmin();
-      syncUp();
-      toastNative('تم تحديث بيانات العطل والعميل بنجاح 💾');
+      closeEditOrderModal(); renderAdmin(); syncUp();
     }
 
     function markAsRepeatedFault(orderId) {
       const ord = appOrders.find(o => o.id === orderId);
       if (!ord) return;
-
-      if (confirm(`هل تريد تحويل طلب العميل (${ord.customer}) إلى (عطل متكرر) ونقله للمعلق كطلب جديد؟`)) {
-        ord.jobType = 'عطل متكرر';
-        ord.status = 'pending';
-        ord.tech = ''; 
-        ord.seenAt = '';
-        ord.seenBy = '';
-
-        if (ord.desc) {
-          ord.desc = ord.desc
-            .replace(/\[كان مؤجلاً:.*?\]/g, '')
-            .replace(/\[كان منجزاً:.*?\]/g, '')
-            .trim();
-        }
-        ord.doneReason = '';
-        ord.postponeReason = '';
-        ord.date = getToday();
-        ord.createdAt = Date.now();
-
-        renderAdmin();
-        syncUp();
-        toastNative(`تم نقل طلب (${ord.customer}) إلى المعلق كطلب جديد ✓`);
+      if (confirm(`تحويل (${ord.customer}) إلى عطل متكرر؟`)) {
+        ord.jobType = 'عطل متكرر'; ord.status = 'pending'; ord.tech = ''; ord.seenAt = ''; ord.seenBy = ''; ord.doneReason = ''; ord.postponeReason = '';
+        ord.date = getToday(); ord.createdAt = Date.now();
+        renderAdmin(); syncUp();
       }
     }
 
     function saveAssignDirectly(orderId, selectElem) {
       const targetTech = selectElem.value;
-      if (!targetTech) return;
-
       const ord = appOrders.find(o => o.id === orderId);
-      if (ord) {
-        ord.tech = targetTech;
-        ord.seenAt = '';
-        ord.seenBy = '';
-        if (ord.status === 'postponed') ord.status = 'pending';
-
-        fetch(`${FIREBASE_DB}/bonus_system_data/latestOrderAlert.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            alertId: 'ALERT-ORD-' + Date.now(),
-            alertType: 'assign',
-            targetTech: targetTech,
-            customer: ord.customer,
-            phone: ord.phone || '',
-            jobType: ord.jobType || 'عطل',
-            desc: ord.desc || '',
-            sentAt: Date.now()
-          })
-        }).catch(() => {});
-
-        sendNtfyPush(`إسناد طلب للفني: ${targetTech} 👤`, `العميل: ${ord.customer} (${ord.jobType || 'عطل'})\nالهاتف: ${ord.phone || 'بدون رقم'}`);
-        sendTelegramAlertToTech(targetTech);
-
-        syncUp();
-        renderAdmin();
-
-        toastNative(`تم إسناد الطلب للفني (${targetTech}) وإرسال إشعار تليجرام بنجاح ✓`);
-      }
+      if (!targetTech || !ord) return;
+      ord.tech = targetTech; ord.seenAt = ''; ord.seenBy = '';
+      if (ord.status === 'postponed') ord.status = 'pending';
+      fetch(`${FIREBASE_DB}/bonus_system_data/latestOrderAlert.json`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alertId: 'ALERT-ORD-' + Date.now(), alertType: 'assign', targetTech, customer: ord.customer, phone: ord.phone || '', jobType: ord.jobType || 'عطل', desc: ord.desc || '', sentAt: Date.now() })
+      }).catch(() => {});
+      sendNtfyPush(`إسناد طلب للفني: ${targetTech} 👤`, `العميل: ${ord.customer}`);
+      sendTelegramAlertToTech(targetTech);
+      syncUp(); renderAdmin();
     }
 
     function sendDirectAlertToTech(orderId) {
       const ord = appOrders.find(o => o.id === orderId);
-      if (!ord) return;
-
-      if (!ord.tech || ord.tech.trim() === '') {
-        return toastNative('يرجى إسناد العطل إلى فني أولاً لإرسال التنبيه له!');
-      }
-
-      const alertPayload = {
-        alertId: 'MANUAL-ALERT-' + Date.now(),
-        alertType: 'ring',
-        targetTech: ord.tech,
-        customer: ord.customer,
-        phone: ord.phone || '',
-        jobType: ord.jobType || 'عطل',
-        desc: ord.desc || '',
-        sentAt: Date.now()
-      };
-
+      if (!ord || !ord.tech) return toastNative('أسند العطل لفني أولاً');
       fetch(`${FIREBASE_DB}/bonus_system_data/latestOrderAlert.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(alertPayload)
-      }).then(() => {
-        sendNtfyPush(`تنبيه رنين للفني: ${ord.tech} 🔔`, `العميل: ${ord.customer} - يرجى التحرك فوراً`);
-        sendTelegramAlertToTech(ord.tech);
-        toastNative(`تم إرسال إشعار الرنين وتليجرام إلى (${ord.tech}) بنجاح ✓`);
-      }).catch(() => {
-        toastNative('حدث خطأ أثناء إرسال التنبيه، تأكد من الاتصال.');
-      });
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alertId: 'MANUAL-ALERT-' + Date.now(), alertType: 'ring', targetTech: ord.tech, customer: ord.customer, phone: ord.phone || '', jobType: ord.jobType || 'عطل', desc: ord.desc || '', sentAt: Date.now() })
+      }).then(() => { sendTelegramAlertToTech(ord.tech); toastNative('تم إرسال الرنين ✓'); });
     }
 
     function sendUrgentAlertToTech(orderId) {
       const ord = appOrders.find(o => o.id === orderId);
-      if (!ord) return;
-
-      if (!ord.tech || ord.tech.trim() === '') {
-        return toastNative('يرجى إسناد العطل إلى فني أولاً لإرسال تنبيه الاستعجال!');
-      }
-
-      const urgentPayload = {
-        alertId: 'URGENT-ALERT-' + Date.now(),
-        alertType: 'urgent',
-        targetTech: ord.tech,
-        customer: ord.customer,
-        phone: ord.phone || '',
-        jobType: ord.jobType || 'عطل',
-        desc: 'استعجال عاجل: ' + (ord.desc || ''),
-        sentAt: Date.now()
-      };
-
+      if (!ord || !ord.tech) return toastNative('أسند العطل لفني أولاً');
       fetch(`${FIREBASE_DB}/bonus_system_data/latestOrderAlert.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(urgentPayload)
-      }).then(() => {
-        sendNtfyPush(`🚨 استعجال عاجل للفني: ${ord.tech}`, `العميل: ${ord.customer} - اذهب إليه فوراً!`);
-        sendTelegramUrgentAlert(ord.tech, ord.customer);
-        toastNative(`🚨 تم إرسال تنبيه الاستعجال العاجل إلى (${ord.tech}) بنجاح ✓`);
-      }).catch(() => {
-        toastNative('حدث خطأ أثناء الإرسال، تأكد من الاتصال.');
-      });
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alertId: 'URGENT-ALERT-' + Date.now(), alertType: 'urgent', targetTech: ord.tech, customer: ord.customer, phone: ord.phone || '', jobType: ord.jobType || 'عطل', desc: 'استعجال عاجل: ' + (ord.desc || ''), sentAt: Date.now() })
+      }).then(() => { sendTelegramUrgentAlert(ord.tech, ord.customer); toastNative('تم إرسال الاستعجال ✓'); });
     }
 
     function sendReminderAlertToTech(orderId) {
       const ord = appOrders.find(o => o.id === orderId);
-      if (!ord) return;
-
-      if (!ord.tech || ord.tech.trim() === '') {
-        return toastNative('يرجى إسناد العطل إلى فني أولاً لإرسال التذكير بالإتمام!');
-      }
-
-      const customReminderMsg = formatReminderText(reminderTemplate, ord, ord.tech);
-
-      const reminderPayload = {
-        alertId: 'REMINDER-ALERT-' + Date.now(),
-        alertType: 'reminder',
-        targetTech: ord.tech,
-        customer: ord.customer,
-        phone: ord.phone || '',
-        jobType: ord.jobType || 'عطل',
-        desc: customReminderMsg + (ord.desc ? ` — ملاحظات: ${ord.desc}` : ''),
-        sentAt: Date.now()
-      };
-
+      if (!ord || !ord.tech) return toastNative('أسند العطل لفني أولاً');
+      const msg = formatReminderText(reminderTemplate, ord, ord.tech);
       fetch(`${FIREBASE_DB}/bonus_system_data/latestOrderAlert.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(reminderPayload)
-      }).then(() => {
-        sendNtfyPush(`⏰ تذكير بالإتمام للفني: ${ord.tech}`, customReminderMsg);
-        sendTelegramReminderAlert(ord.tech, customReminderMsg);
-        toastNative(`⏰ تم إرسال التذكير بالإتمام إلى (${ord.tech}) بنجاح ✓`);
-      }).catch(() => {
-        toastNative('حدث خطأ أثناء الإرسال، تأكد من الاتصال.');
-      });
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ alertId: 'REMINDER-ALERT-' + Date.now(), alertType: 'reminder', targetTech: ord.tech, customer: ord.customer, phone: ord.phone || '', jobType: ord.jobType || 'عطل', desc: msg, sentAt: Date.now() })
+      }).then(() => { sendTelegramReminderAlert(ord.tech, msg); toastNative('تم إرسال التذكير ✓'); });
     }
 
     function deleteOrder(orderId) {
-      if (confirm('حذف هذا الطلب نهائياً من النظام وجميع الفنيين؟')) {
-        appOrders = appOrders.filter(o => o.id !== orderId);
-        renderAdmin();
-        fetch(`${FIREBASE_DB}/bonus_system_data/orders.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(appOrders)
-        }).catch(() => {});
-      }
+      if (confirm('حذف هذا الطلب نهائياً؟')) { appOrders = appOrders.filter(o => o.id !== orderId); renderAdmin(); pushOrdersToCloud(); }
     }
 
     function promptBonus(techName) {
-      const amt = prompt(`أدخل مبلغ البونص لـ (${techName}):`, "50");
+      const amt = prompt(`مبلغ البونص لـ (${techName}):`, "50");
       if (amt && Number(amt) > 0) {
-        const reason = prompt('سبب البونص (مثلاً: إنجاز مهمة، شد سلك، تركيب راوتر...):', 'مكافأة إنجاز') || 'مكافأة إنجاز';
+        const reason = prompt('سبب البونص:', 'مكافأة إنجاز') || 'مكافأة إنجاز';
         const t = appAccounts.find(a => a.name === techName);
         if (t) {
           t.accumulatedBonus = (Number(t.accumulatedBonus) || 0) + Number(amt);
-          bonusRecords.unshift({ id: Date.now(), tech: techName, amount: Number(amt), reason: reason, date: getToday() });
-
-          fetch(`${FIREBASE_DB}/bonus_system_data/latestBonusAlert.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-              bonusId: 'BN-' + Date.now(), 
-              targetTech: techName, 
-              amount: Number(amt), 
-              reason: reason, 
-              sentAt: Date.now() 
-            })
-          }).catch(() => {});
-
-          const tgBonusMsg = `🎁 <b>مبروك! نزل لك بونص جديد</b>\n\n👤 <b>الفني:</b> ${techName}\n💵 <b>قيمة البونص:</b> +${amt} ج\n📝 <b>السبب:</b> ${reason}\n💰 <b>إجمالي رصيدك الحالي:</b> ${t.accumulatedBonus} ج`;
-          sendTelegramMessage(t.telegramChatId || ADMIN_TELEGRAM_CHAT, tgBonusMsg, true);
-
-          renderAdmin();
-          syncUp();
-          toastNative(`تم نزول ${amt} ج لحساب (${techName}) وإرسال إشعار له 🎁`);
+          bonusRecords.unshift({ id: Date.now(), tech: techName, amount: Number(amt), reason, date: getToday() });
+          renderAdmin(); syncUp();
         }
       }
     }
 
     function zeroBonus(techName) {
-      if (confirm(`تصفير حساب الفني (${techName}) بعد محاسبته؟`)) {
+      if (confirm(`تصفير حساب (${techName})؟`)) {
         const t = appAccounts.find(a => a.name === techName);
-        if (t) {
-          const clearedAmt = t.accumulatedBonus;
-          t.accumulatedBonus = 0;
-          if (clearedAmt > 0) {
-            bonusRecords.unshift({ id: Date.now(), tech: techName, amount: -clearedAmt, reason: 'تسليم كاش وتصفير حساب', date: getToday() });
-          }
-          renderAdmin();
-          syncUp();
-        }
+        if (t) { t.accumulatedBonus = 0; renderAdmin(); syncUp(); }
       }
     }
 
     function openOrdersPage(type) {
-      adminFilter = type;
-      selectedTechFilter = 'all';
-      selectedDateFilter = 'all';
-
-      localStorage.setItem('admin_current_page', 'orders');
-      localStorage.setItem('admin_current_tab', type);
-
-      const titles = {
-        'pending': '⏳ الطلبات المعلقة (غير المسندة)',
-        'assigned': '🚀 الطلبات الجارية (مسندة للفنيين)',
-        'postponed': '⏸️ الطلبات المؤجلة',
-        'done': '✅ الطلبات المنجزة'
-      };
-
+      adminFilter = type; selectedTechFilter = 'all'; selectedDateFilter = 'all';
+      localStorage.setItem('admin_current_page', 'orders'); localStorage.setItem('admin_current_tab', type);
+      const titles = { pending: '⏳ الطلبات المعلقة', assigned: '🚀 الطلبات الجارية', postponed: '⏸️ الطلبات المؤجلة', done: '✅ الطلبات المنجزة' };
       document.getElementById('ordersPageTitle').innerText = titles[type] || 'الطلبات';
       document.getElementById('screenAdmin').classList.add('hidden');
       document.getElementById('screenSettingsPage').classList.add('hidden');
       document.getElementById('screenOrdersPage').classList.remove('hidden');
-      window.scrollTo(0, 0);
-
-      updateDateFilterUI();
-      renderAdminOrders();
+      updateDateFilterUI(); renderAdminOrders();
     }
 
     function backToAdminHome() {
@@ -1904,714 +1646,208 @@
       document.getElementById('screenOrdersPage').classList.add('hidden');
       document.getElementById('screenSettingsPage').classList.add('hidden');
       document.getElementById('screenAdmin').classList.remove('hidden');
-      window.scrollTo(0, 0);
       renderAdmin();
     }
 
     function setTechSubFilter(techName) {
       selectedTechFilter = techName;
-      const pills = document.querySelectorAll('#techSubFilterBar .tech-pill');
-      pills.forEach(p => {
-        if (p.getAttribute('data-tech') === techName) {
-          p.classList.add('active');
-        } else {
-          p.classList.remove('active');
-        }
-      });
+      document.querySelectorAll('#techSubFilterBar .tech-pill').forEach(p => p.classList.toggle('active', p.getAttribute('data-tech') === techName));
       renderAdminOrders();
     }
 
-    function setDateFilter(filterType) {
-      selectedDateFilter = filterType;
-      document.getElementById('datePickerFilter').value = '';
-      updateDateFilterUI();
-      renderAdminOrders();
-    }
-
-    function setDateFilterCustom(customDate) {
-      if (!customDate) {
-        selectedDateFilter = 'all';
-      } else {
-        selectedDateFilter = customDate;
-      }
-      updateDateFilterUI();
-      renderAdminOrders();
-    }
+    function setDateFilter(filterType) { selectedDateFilter = filterType; document.getElementById('datePickerFilter').value = ''; updateDateFilterUI(); renderAdminOrders(); }
+    function setDateFilterCustom(customDate) { selectedDateFilter = customDate || 'all'; updateDateFilterUI(); renderAdminOrders(); }
 
     function updateDateFilterUI() {
-      const pAll = document.getElementById('datePillAll');
-      const pToday = document.getElementById('datePillToday');
-      const pYest = document.getElementById('datePillYesterday');
+      ['datePillAll','datePillToday','datePillYesterday'].forEach(id => document.getElementById(id).classList.remove('active'));
       const lbl = document.getElementById('selectedDateLabel');
-
-      pAll.classList.remove('active');
-      pToday.classList.remove('active');
-      pYest.classList.remove('active');
-
-      if (selectedDateFilter === 'all') {
-        pAll.classList.add('active');
-        lbl.innerText = 'عرض: الكل';
-      } else if (selectedDateFilter === 'today') {
-        pToday.classList.add('active');
-        lbl.innerText = `عرض: أعطال اليوم (${getToday()})`;
-      } else if (selectedDateFilter === 'yesterday') {
-        pYest.classList.add('active');
-        lbl.innerText = `عرض: أعطال أمس (${getYesterday()})`;
-      } else {
-        lbl.innerText = `عرض يوم: ${selectedDateFilter}`;
-      }
+      if (selectedDateFilter === 'all') { document.getElementById('datePillAll').classList.add('active'); lbl.innerText = 'عرض: الكل'; }
+      else if (selectedDateFilter === 'today') { document.getElementById('datePillToday').classList.add('active'); lbl.innerText = `عرض: اليوم (${getToday()})`; }
+      else if (selectedDateFilter === 'yesterday') { document.getElementById('datePillYesterday').classList.add('active'); lbl.innerText = `عرض: أمس (${getYesterday()})`; }
+      else lbl.innerText = `عرض يوم: ${selectedDateFilter}`;
     }
 
     function renderAdmin() {
-      try {
-        const pendingCount = appOrders.filter(o => o.status === 'pending' && (!o.tech || o.tech === '')).length;
-        const assignedCount = appOrders.filter(o => o.status === 'pending' && Boolean(o.tech)).length;
-        const postponedCount = appOrders.filter(o => o.status === 'postponed').length;
-        const doneCount = appOrders.filter(o => o.status === 'done').length;
+      document.getElementById('statPending').innerText = appOrders.filter(o => o.status === 'pending' && !o.tech).length;
+      document.getElementById('statAssigned').innerText = appOrders.filter(o => o.status === 'pending' && o.tech).length;
+      document.getElementById('statPostponed').innerText = appOrders.filter(o => o.status === 'postponed').length;
+      document.getElementById('statDone').innerText = appOrders.filter(o => o.status === 'done').length;
 
-        document.getElementById('statPending').innerText = pendingCount;
-        document.getElementById('statAssigned').innerText = assignedCount;
-        document.getElementById('statPostponed').innerText = postponedCount;
-        document.getElementById('statDone').innerText = doneCount;
+      const techBox = document.getElementById('adminTechsList');
+      const techs = appAccounts.filter(a => a.role === 'tech');
+      const now = Date.now();
+      techBox.innerHTML = techs.map(t => {
+        const isOnline = t.lastSeen && (now - t.lastSeen < 45000);
+        return `<div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px;">
+          <div>
+            <div><span class="status-dot ${isOnline ? 'status-online' : 'status-offline'}"></span><strong style="font-size:13px;">${t.name}</strong> <span style="font-size:10px; color:${isOnline ? '#10b981' : '#64748b'};">(${isOnline ? 'متصل الآن' : formatLastSeen(t.lastSeen)})</span></div>
+            <span style="display:block; color:#10b981; font-weight:900; font-size:16px;">${t.accumulatedBonus || 0} ج</span>
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button onclick="promptBonus('${t.name}')" class="btn btn-success" style="width:auto; padding:5px 10px; font-size:11px;">➕ بونص</button>
+            <button onclick="zeroBonus('${t.name}')" class="btn btn-secondary" style="width:auto; padding:5px 10px; font-size:11px;">تصفير</button>
+          </div>
+        </div>`;
+      }).join('');
 
-        const techBox = document.getElementById('adminTechsList');
-        techBox.innerHTML = '';
-        const techs = appAccounts.filter(a => a.role === 'tech');
-        const now = Date.now();
-
-        techs.forEach(t => {
-          const isOnline = t.lastSeen && (now - t.lastSeen < 45000);
-          const statusClass = isOnline ? 'status-online' : 'status-offline';
-          const statusText = isOnline ? 'متصل الآن' : `آخر ظهور: ${formatLastSeen(t.lastSeen)}`;
-          const statusTextColor = isOnline ? '#10b981' : '#64748b';
-
-          techBox.innerHTML += `
-            <div class="card" style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px;">
-              <div>
-                <div style="display:flex; align-items:center; gap:4px; flex-wrap: wrap;">
-                  <span class="status-dot ${statusClass}"></span>
-                  <strong style="font-size:13px; color:#0f172a;">${t.name}</strong>
-                  <span style="font-size:10px; font-weight:700; color:${statusTextColor};">(${statusText})</span>
-                </div>
-                <span style="display:block; color:#10b981; font-weight:900; font-size:16px; margin-top:2px;">${t.accumulatedBonus || 0} ج</span>
-              </div>
-              <div style="display:flex; gap:5px;">
-                <button onclick="promptBonus('${t.name}')" class="btn btn-success" style="width:auto; padding:5px 10px; font-size:11px;">➕ بونص</button>
-                <button onclick="zeroBonus('${t.name}')" class="btn btn-secondary" style="width:auto; padding:5px 10px; font-size:11px;">تصفير</button>
-              </div>
-            </div>
-          `;
-        });
-
-        const subBar = document.getElementById('techSubFilterBar');
-        if (adminFilter === 'pending') {
-          subBar.classList.add('hidden');
-        } else {
-          subBar.classList.remove('hidden');
-          let pillsHtml = `<div class="tech-pill ${selectedTechFilter === 'all' ? 'active' : ''}" data-tech="all" onclick="setTechSubFilter('all')">👥 الكل</div>`;
-          techs.forEach(t => {
-            let count = 0;
-            if (adminFilter === 'assigned') count = appOrders.filter(o => o.status === 'pending' && o.tech === t.name).length;
-            else if (adminFilter === 'postponed') count = appOrders.filter(o => o.status === 'postponed' && o.tech === t.name).length;
-            else if (adminFilter === 'done') count = appOrders.filter(o => o.status === 'done' && o.tech === t.name).length;
-
-            pillsHtml += `<div class="tech-pill ${selectedTechFilter === t.name ? 'active' : ''}" data-tech="${t.name}" onclick="setTechSubFilter('${t.name}')">👤 ${t.name} (${count})</div>`;
-          });
-          subBar.innerHTML = pillsHtml;
-        }
-
-        renderAdminOrders();
-      } catch(e) {
-        console.error("Error in renderAdmin:", e);
+      const subBar = document.getElementById('techSubFilterBar');
+      if (adminFilter === 'pending') subBar.classList.add('hidden');
+      else {
+        subBar.classList.remove('hidden');
+        subBar.innerHTML = `<div class="tech-pill ${selectedTechFilter === 'all' ? 'active' : ''}" data-tech="all" onclick="setTechSubFilter('all')">👥 الكل</div>` +
+          techs.map(t => `<div class="tech-pill ${selectedTechFilter === t.name ? 'active' : ''}" data-tech="${t.name}" onclick="setTechSubFilter('${t.name}')">👤 ${t.name}</div>`).join('');
       }
+      renderAdminOrders();
     }
 
     function renderAdminOrders() {
       if (isUserInteractingWithSelect) return;
-
       const ordBox = document.getElementById('adminOrdersList');
-      if (!ordBox) return;
-      ordBox.innerHTML = '';
       const techs = appAccounts.filter(a => a.role === 'tech');
-
-      let filtered = [];
-      if (adminFilter === 'pending') {
-        filtered = appOrders.filter(o => o.status === 'pending' && (!o.tech || o.tech === ''));
-      } else if (adminFilter === 'assigned') {
-        filtered = appOrders.filter(o => o.status === 'pending' && Boolean(o.tech));
-      } else if (adminFilter === 'postponed') {
-        filtered = appOrders.filter(o => o.status === 'postponed');
-      } else if (adminFilter === 'done') {
-        filtered = appOrders.filter(o => o.status === 'done');
-      }
-
-      if (adminFilter !== 'pending' && selectedTechFilter !== 'all') {
-        filtered = filtered.filter(o => o.tech === selectedTechFilter);
-      }
-
-      const today = getToday();
-      const yesterday = getYesterday();
-
-      if (selectedDateFilter === 'today') {
-        filtered = filtered.filter(o => o.date === today);
-      } else if (selectedDateFilter === 'yesterday') {
-        filtered = filtered.filter(o => o.date === yesterday);
-      } else if (selectedDateFilter !== 'all') {
-        filtered = filtered.filter(o => o.date === selectedDateFilter);
-      }
-
-      if (filtered.length === 0) {
-        ordBox.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد طلبات مطابقة للفلتر المحدد</p>';
-        return;
-      }
-
-      const renderSlice = filtered.slice(0, 40);
-
-      renderSlice.forEach(o => {
-        const isDone = o.status === 'done';
-        const isPostponed = o.status === 'postponed';
-
-        const delayInfo = checkOrderDelay(o);
-        const delayedClass = delayInfo.isDelayed ? 'order-delayed-box' : '';
-        const delayedBadgeHtml = delayInfo.isDelayed ? `<span class="badge badge-delayed-alert">⚠️ متأخر (${delayInfo.hours === 'سابق' ? 'أيام سابقة' : delayInfo.hours + ' س'})</span>` : '';
-
-        let badgeClass = 'badge-unassigned';
-        let badgeText = 'معلق';
-
-        if (isDone) {
-          badgeClass = 'badge-done';
-          badgeText = 'تم الحل ✓';
-        } else if (isPostponed) {
-          badgeClass = 'badge-postponed';
-          badgeText = 'مؤجل ⏳';
-        } else if (o.tech) {
-          badgeClass = 'badge-assigned';
-          badgeText = 'تم الإسناد';
-        }
-
-        let jobBadgeClass = 'badge-job-fault';
-        if (o.jobType === 'تركيبه جديده') jobBadgeClass = 'badge-job-install';
-        else if (o.jobType === 'معاينه جديده' || o.jobType === 'معاينة') jobBadgeClass = 'badge-job-inspect';
-        else if (o.jobType === 'تشييك') jobBadgeClass = 'badge-job-check';
-        else if (o.jobType === 'عطل متكرر') jobBadgeClass = 'badge-job-repeat';
-
-        const displayJobName = (o.jobType === 'معاينة') ? 'معاينه جديده' : (o.jobType || 'عطل');
-        const timeBadgeHtml = getOrderTimeBadge(o.date);
-
-        let seenBadgeHtml = '';
-        if (o.seenAt) {
-          seenBadgeHtml = `<div class="badge-seen">👁️ فتح التطبيق واطلع على الطلب (${o.seenAt}) ✓✓</div>`;
-        }
-
-        let techOpts = '<option value="">اختر الفني للإسناد...</option>';
-        techs.forEach(t => {
-          techOpts += `<option value="${t.name}" ${o.tech === t.name ? 'selected' : ''}>${t.name}</option>`;
-        });
-
-        ordBox.innerHTML += `
-          <div class="order-box ${delayedClass}">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">
-              <span style="font-size:11px; font-weight:800; color:#334155; display:inline-flex; align-items:center; gap:4px;">
-                👤 الفني: <strong style="color:#2563eb;">${o.tech || 'غير محدد بعد'}</strong>
-              </span>
-              <div style="display:flex; gap:3px; align-items:center; flex-wrap: wrap;">
-                ${delayedBadgeHtml}
-                ${timeBadgeHtml}
-                <span class="badge ${badgeClass}">${badgeText}</span>
-              </div>
-            </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <div>
-                <strong style="font-size:13px; color:#0f172a;">${o.customer}</strong>
-                <span class="badge ${jobBadgeClass}" style="margin-right: 4px; font-size: 10px;">${displayJobName}</span>
-                ${o.phone ? `<a href="tel:${o.phone}" style="color:#2563eb; text-decoration:none; font-size:12px; font-weight:800; margin-right:6px;">📞 ${o.phone}</a>` : `<span style="color:#94a3b8; font-size:10px; margin-right:6px;">(بدون رقم)</span>`}
-              </div>
-            </div>
-            
-            ${seenBadgeHtml}
-
-            ${o.desc ? `<p style="font-size:11px; color:#475569; margin-bottom:4px; margin-top:4px; background-color:#f8fafc; padding:5px 8px; border-radius:6px; border: 1px solid #e2e8f0;">${o.desc}</p>` : ''}
-
-            ${isPostponed && o.postponeReason ? `
-              <div style="font-size:11px; color:#c2410c; background-color:#fff7ed; border:1px solid #fed7aa; padding:4px 8px; border-radius:6px; margin-bottom:4px;">
-                سبب التأجيل: ${o.postponeReason}
-              </div>
-            ` : ''}
-
-            ${isDone ? `
-              <div style="font-size:11px; color:#15803d; background-color:#f0fdf4; border:1px solid #bbf7d0; padding:4px 8px; border-radius:6px; margin-bottom:4px;">
-                ما تم فعله: ${o.doneReason || 'تم الإنجاز بنجاح'}
-              </div>
-            ` : ''}
-
-            <div style="display:flex; gap:5px; margin-top:6px; align-items: center; flex-wrap: wrap;">
-              ${!isDone ? `
-                <select 
-                  id="sel_${o.id}" 
-                  class="input-control" 
-                  style="margin-bottom:0; padding:5px 8px; font-size:11px; font-weight:700; flex: 1; min-width: 100px;"
-                  onfocus="isUserInteractingWithSelect = true"
-                  onblur="isUserInteractingWithSelect = false"
-                  onchange="saveAssignDirectly('${o.id}', this)"
-                >
-                  ${techOpts}
-                </select>
-                <button type="button" onclick="sendDirectAlertToTech('${o.id}')" class="btn btn-warning" style="width:auto; padding:5px 8px; font-size:11px; white-space:nowrap;" title="رنين داخل التطبيق وتليجرام">
-                  🔔 رنين
-                </button>
-                <button type="button" onclick="sendReminderAlertToTech('${o.id}')" class="btn btn-primary" style="width:auto; padding:5px 8px; font-size:11px; white-space:nowrap; background-color:#0284c7 !important;" title="تذكير الفني بإتمام العطل">
-                  ⏰ تذكير
-                </button>
-                <button type="button" onclick="sendUrgentAlertToTech('${o.id}')" class="btn btn-danger" style="width:auto; padding:5px 8px; font-size:11px; white-space:nowrap; background-color:#dc2626 !important;" title="تنبيه استعجال عاجل للفني">
-                  🚨 استعجال
-                </button>
-              ` : ''}
-
-              <button type="button" onclick="openEditOrderModal('${o.id}')" class="btn btn-secondary" style="width:auto; padding:5px 8px; font-size:11px; white-space:nowrap;" title="تعديل بيانات العطل أو العميل">
-                ✏️ تعديل
-              </button>
-
-              ${(isDone || isPostponed) ? `
-                <button type="button" onclick="markAsRepeatedFault('${o.id}')" class="btn btn-warning" style="width:auto; padding:5px 8px; font-size:11px; white-space:nowrap; background-color:#ea580c !important;" title="تحويل لعطل متكرر ونقله للمعلق كطلب جديد">
-                  🔁 متكرر
-                </button>
-              ` : ''}
-
-              <button type="button" onclick="deleteOrder('${o.id}')" class="btn btn-danger" style="width:auto; padding:5px 8px; font-size:11px;">✕</button>
-            </div>
-          </div>
-        `;
+      let filtered = appOrders.filter(o => {
+        if (adminFilter === 'pending') return o.status === 'pending' && !o.tech;
+        if (adminFilter === 'assigned') return o.status === 'pending' && o.tech;
+        return o.status === adminFilter;
       });
-    }
+      if (adminFilter !== 'pending' && selectedTechFilter !== 'all') filtered = filtered.filter(o => o.tech === selectedTechFilter);
+      if (selectedDateFilter === 'today') filtered = filtered.filter(o => o.date === getToday());
+      else if (selectedDateFilter === 'yesterday') filtered = filtered.filter(o => o.date === getYesterday());
+      else if (selectedDateFilter !== 'all') filtered = filtered.filter(o => o.date === selectedDateFilter);
 
-    function renderTech() {
-      try {
-        const me = appAccounts.find(a => a.id === currentUser.id) || currentUser;
-        document.getElementById('techBonusBalance').innerText = `${me.accumulatedBonus || 0} ج`;
+      if (!filtered.length) { ordBox.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد طلبات</p>'; return; }
 
-        const myOrders = appOrders.filter(o => o.tech === me.name);
-        const pendingList = myOrders.filter(o => o.status !== 'done');
-        const doneList = myOrders.filter(o => o.status === 'done');
-
-        const today = getToday();
-        pendingList.sort((a, b) => {
-          const aIsToday = (a.date === today);
-          const bIsToday = (b.date === today);
-          if (!aIsToday && bIsToday) return -1;
-          if (aIsToday && !bIsToday) return 1;
-          return (b.date || '').localeCompare(a.date || '');
-        });
-
-        document.getElementById('countTechPending').innerText = pendingList.length;
-        document.getElementById('countTechDone').innerText = doneList.length;
-
-        const feed = document.getElementById('techOrdersList');
-        feed.innerHTML = '';
-        const list = techCurrentTab === 'pending' ? pendingList : doneList;
-
-        if (list.length === 0) {
-          feed.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد طلبات مسندة إليك في هذا التبويب</p>';
-          return;
-        }
-
-        list.slice(0, 30).forEach(o => {
-          const isDone = o.status === 'done';
-          const isPostponed = o.status === 'postponed';
-
-          const delayInfo = checkOrderDelay(o);
-          const delayedClass = delayInfo.isDelayed ? 'order-delayed-box' : '';
-          const delayedBadgeHtml = delayInfo.isDelayed ? `<span class="badge badge-delayed-alert">⚠️ متأخر (${delayInfo.hours === 'سابق' ? 'أيام سابقة' : delayInfo.hours + ' س'})</span>` : '';
-
-          let jobBadgeClass = 'badge-job-fault';
-          let displayJobText = (o.jobType === 'معاينة') ? 'معاينه جديده' : (o.jobType || 'عطل');
-
-          if (o.jobType === 'تركيبه جديده') {
-            jobBadgeClass = 'badge-job-install';
-          } else if (o.jobType === 'معاينه جديده' || o.jobType === 'معاينة') {
-            jobBadgeClass = 'badge-job-inspect';
-          } else if (o.jobType === 'تشييك') {
-            jobBadgeClass = 'badge-job-check';
-          } else if (o.jobType === 'عطل متكرر') {
-            jobBadgeClass = 'badge-job-repeat';
-          }
-
-          let statusBadgeHtml = '';
-          if (isDone) {
-            statusBadgeHtml = `<span class="badge badge-done">تم الحل ✓</span>`;
-          } else if (isPostponed) {
-            statusBadgeHtml = `<span class="badge badge-postponed">مؤجل ⏳</span>`;
-          }
-
-          const timeBadgeHtml = getOrderTimeBadge(o.date);
-
-          let phoneBtnHtml = '';
-          if (o.phone && o.phone.trim() !== '') {
-            phoneBtnHtml = `<a href="tel:${o.phone}" class="btn btn-success" style="padding:6px; font-size:11px;">📞 اتصال</a>`;
-          } else {
-            phoneBtnHtml = `<span class="btn btn-secondary" style="padding:6px; font-size:11px; cursor:default; opacity:0.85;">بدون رقم</span>`;
-          }
-
-          feed.innerHTML += `
-            <div class="card ${delayedClass}">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">
-                <strong style="font-size:14px; color:#0f172a;">${o.customer}</strong>
-                <div style="display:flex; gap:3px; align-items:center; flex-wrap: wrap;">
-                  ${delayedBadgeHtml}
-                  <span class="badge ${jobBadgeClass}">${displayJobText}</span>
-                  ${timeBadgeHtml}
-                  ${statusBadgeHtml}
-                </div>
-              </div>
-              
-              ${o.desc && o.desc.trim() !== '' ? `
-                <p style="font-size:11px; color:#475569; margin-bottom:6px; background-color:#f8fafc; padding:6px 8px; border-radius:6px; border: 1px solid #e2e8f0;">
-                  ${o.desc}
-                </p>
-              ` : ''}
-
-              ${isPostponed && o.postponeReason ? `
-                <div style="font-size:11px; color:#c2410c; background-color:#fff7ed; border:1px solid #fed7aa; padding:4px 8px; border-radius:6px; margin-bottom:6px;">
-                  سبب التأجيل: ${o.postponeReason}
-                </div>
-              ` : ''}
-
-              ${isDone && o.doneReason ? `
-                <div style="font-size:11px; color:#15803d; background-color:#f0fdf4; border:1px solid #bbf7d0; padding:4px 8px; border-radius:6px; margin-bottom:6px;">
-                  تم: ${o.doneReason}
-                </div>
-              ` : ''}
-
-              ${!isDone ? `
-                <div class="grid-3" style="margin-top: 5px;">
-                  ${phoneBtnHtml}
-                  <button onclick="openPostponeModal('${o.id}')" class="btn btn-warning" style="padding:6px; font-size:11px;">⏳ تأجيل</button>
-                  <button onclick="openSolveModal('${o.id}')" class="btn btn-primary" style="padding:6px; font-size:11px;">تم الحل ✓</button>
-                </div>
-              ` : `
-                <div style="text-align:left; margin-top: 5px;">
-                  ${o.phone && o.phone.trim() !== '' ? `<a href="tel:${o.phone}" class="btn btn-success" style="width:auto; display:inline-flex; padding:5px 12px; font-size:11px;">📞 اتصال</a>` : ''}
-                </div>
-              `}
-            </div>
-          `;
-        });
-      } catch(e) {
-        console.error("Error in renderTech:", e);
-      }
+      ordBox.innerHTML = filtered.slice(0, 40).map(o => {
+        const isDone = o.status === 'done', isPostponed = o.status === 'postponed';
+        const techOpts = '<option value="">اختر الفني...</option>' + techs.map(t => `<option value="${t.name}" ${o.tech === t.name ? 'selected' : ''}>${t.name}</option>`).join('');
+        return `<div class="order-box">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">
+            <span style="font-size:11px; font-weight:800;">👤 الفني: <strong style="color:#2563eb;">${o.tech || 'غير محدد'}</strong></span>
+            <div>${getOrderTimeBadge(o.date)} <span class="badge ${isDone ? 'badge-done' : (isPostponed ? 'badge-postponed' : (o.tech ? 'badge-assigned' : 'badge-unassigned'))}">${isDone ? 'تم الحل ✓' : (isPostponed ? 'مؤجل ⏳' : (o.tech ? 'مسند' : 'معلق'))}</span></div>
+          </div>
+          <div style="margin-bottom:4px;"><strong style="font-size:13px;">${o.customer}</strong> <span class="badge badge-job-fault">${o.jobType || 'عطل'}</span> ${o.phone ? `<a href="tel:${o.phone}" style="color:#2563eb; font-size:12px; font-weight:800;">📞 ${o.phone}</a>` : ''}</div>
+          ${o.desc ? `<p style="font-size:11px; color:#475569; background:#f8fafc; padding:5px 8px; border-radius:6px; margin-bottom:4px;">${o.desc}</p>` : ''}
+          ${isDone ? `<div style="font-size:11px; color:#15803d; background:#f0fdf4; padding:4px 8px; border-radius:6px; margin-bottom:4px;">تم: ${o.doneReason || 'تم الإنجاز'}</div>` : ''}
+          <div style="display:flex; gap:5px; margin-top:6px; flex-wrap:wrap;">
+            ${!isDone ? `<select class="input-control" style="margin-bottom:0; padding:5px; font-size:11px; flex:1;" onfocus="isUserInteractingWithSelect=true" onblur="isUserInteractingWithSelect=false" onchange="saveAssignDirectly('${o.id}', this)">${techOpts}</select>
+            <button onclick="sendDirectAlertToTech('${o.id}')" class="btn btn-warning" style="width:auto; padding:5px 8px; font-size:11px;">🔔 رنين</button>
+            <button onclick="sendReminderAlertToTech('${o.id}')" class="btn btn-primary" style="width:auto; padding:5px 8px; font-size:11px;">⏰ تذكير</button>
+            <button onclick="sendUrgentAlertToTech('${o.id}')" class="btn btn-danger" style="width:auto; padding:5px 8px; font-size:11px;">🚨 استعجال</button>` : ''}
+            <button onclick="openEditOrderModal('${o.id}')" class="btn btn-secondary" style="width:auto; padding:5px 8px; font-size:11px;">✏️ تعديل</button>
+            ${(isDone || isPostponed) ? `<button onclick="markAsRepeatedFault('${o.id}')" class="btn btn-warning" style="width:auto; padding:5px 8px; font-size:11px;">🔁 متكرر</button>` : ''}
+            <button onclick="deleteOrder('${o.id}')" class="btn btn-danger" style="width:auto; padding:5px 8px; font-size:11px;">✕</button>
+          </div>
+        </div>`;
+      }).join('');
     }
 
     function switchTechTab(tab) {
       techCurrentTab = tab;
-      if (tab === 'pending') {
-        document.getElementById('tabBtnPending').className = 'btn btn-primary';
-        document.getElementById('tabBtnDone').className = 'btn btn-secondary';
+      document.getElementById('tabBtnPending').className = tab === 'pending' ? 'btn btn-primary' : 'btn btn-secondary';
+      document.getElementById('tabBtnDone').className = tab === 'done' ? 'btn btn-primary' : 'btn btn-secondary';
+      document.getElementById('tabBtnMaterials').className = tab === 'materials' ? 'btn btn-primary' : 'btn btn-secondary';
+
+      const ordersFeed = document.getElementById('techOrdersList');
+      const matSection = document.getElementById('techMaterialsSection');
+
+      if (tab === 'materials') {
+        ordersFeed.classList.add('hidden');
+        matSection.classList.remove('hidden');
+        initTechMaterialsTab();
       } else {
-        document.getElementById('tabBtnPending').className = 'btn btn-secondary';
-        document.getElementById('tabBtnDone').className = 'btn btn-primary';
+        matSection.classList.add('hidden');
+        ordersFeed.classList.remove('hidden');
+        renderTech();
       }
-      renderTech();
     }
 
-    function openSolveModal(id) {
-      document.getElementById('solveOrderId').value = id;
-      document.getElementById('solveReasonText').value = '';
-      document.getElementById('modalSolveOrder').classList.remove('hidden');
+    function renderTech() {
+      const me = appAccounts.find(a => a.id === currentUser.id) || currentUser;
+      document.getElementById('techBonusBalance').innerText = `${me.accumulatedBonus || 0} ج`;
+      const myOrders = appOrders.filter(o => o.tech === me.name);
+      const pendingList = myOrders.filter(o => o.status !== 'done');
+      const doneList = myOrders.filter(o => o.status === 'done');
+      document.getElementById('countTechPending').innerText = pendingList.length;
+      document.getElementById('countTechDone').innerText = doneList.length;
+
+      if (techCurrentTab === 'materials') return;
+      const list = techCurrentTab === 'pending' ? pendingList : doneList;
+      const feed = document.getElementById('techOrdersList');
+      if (!list.length) { feed.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد طلبات</p>'; return; }
+
+      feed.innerHTML = list.slice(0, 30).map(o => {
+        const isDone = o.status === 'done', isPostponed = o.status === 'postponed';
+        return `<div class="card">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">
+            <strong style="font-size:14px;">${o.customer}</strong>
+            <div><span class="badge badge-job-fault">${o.jobType || 'عطل'}</span> ${getOrderTimeBadge(o.date)} ${isDone ? '<span class="badge badge-done">تم الحل ✓</span>' : (isPostponed ? '<span class="badge badge-postponed">مؤجل ⏳</span>' : '')}</div>
+          </div>
+          ${o.desc ? `<p style="font-size:11px; color:#475569; background:#f8fafc; padding:6px 8px; border-radius:6px; margin-bottom:6px;">${o.desc}</p>` : ''}
+          ${!isDone ? `<div class="grid-3">
+            ${o.phone ? `<a href="tel:${o.phone}" class="btn btn-success" style="padding:6px; font-size:11px;">📞 اتصال</a>` : '<span class="btn btn-secondary" style="padding:6px; font-size:11px;">بدون رقم</span>'}
+            <button onclick="openPostponeModal('${o.id}')" class="btn btn-warning" style="padding:6px; font-size:11px;">⏳ تأجيل</button>
+            <button onclick="openSolveModal('${o.id}')" class="btn btn-primary" style="padding:6px; font-size:11px;">تم الحل ✓</button>
+          </div>` : ''}
+        </div>`;
+      }).join('');
     }
 
-    function closeSolveModal() {
-      document.getElementById('modalSolveOrder').classList.add('hidden');
-    }
+    function openSolveModal(id) { document.getElementById('solveOrderId').value = id; document.getElementById('solveReasonText').value = ''; document.getElementById('modalSolveOrder').classList.remove('hidden'); }
+    function closeSolveModal() { document.getElementById('modalSolveOrder').classList.add('hidden'); }
 
     async function submitSolveOrder() {
       if (isSubmittingOrderAction) return;
-      const id = document.getElementById('solveOrderId').value;
-      const reason = document.getElementById('solveReasonText').value.trim() || 'تم الإنجاز بنجاح';
-      const ord = appOrders.find(o => o.id === id);
-
+      const ord = appOrders.find(o => o.id === document.getElementById('solveOrderId').value);
       if (!ord || !currentUser) return;
       isSubmittingOrderAction = true;
-
       const btn = document.getElementById('btnConfirmSolve');
-      const prevBtnText = btn ? btn.innerText : 'تأكيد الحل ✓';
-      if (btn) {
-        btn.disabled = true;
-        btn.innerText = 'جاري الإرسال...';
-      }
-
+      if (btn) { btn.disabled = true; btn.innerText = 'جاري الإرسال...'; }
       try {
-        const prevStatus = ord.status;
-        const prevDoneReason = ord.doneReason;
-
         ord.status = 'done';
-        ord.doneReason = reason;
-
-        const savedOrdersOk = await pushOrdersToCloud();
-        if (!savedOrdersOk) {
-          ord.status = prevStatus;
-          ord.doneReason = prevDoneReason;
-          toastNative('تعذر الحفظ على السحابة، يرجى المحاولة مرة أخرى.');
-          return;
-        }
-
-        const alertUniqueId = 'DONE-' + Date.now();
-        const adminAlertPayload = {
-          id: alertUniqueId,
-          type: 'done',
-          tech: currentUser.name,
-          customer: ord.customer,
-          detail: reason,
-          sentAt: Date.now()
-        };
-
-        localStorage.setItem('last_processed_admin_alert_id', alertUniqueId);
-
+        ord.doneReason = document.getElementById('solveReasonText').value.trim() || 'تم الإنجاز بنجاح';
+        const ok = await pushOrdersToCloud();
+        if (!ok) return toastNative('تعذر الحفظ على السحابة');
+        const alertId = 'DONE-' + Date.now();
+        localStorage.setItem('last_processed_admin_alert_id', alertId);
         await fetch(`${FIREBASE_DB}/bonus_system_data/latestAdminAlert.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(adminAlertPayload)
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: alertId, type: 'done', tech: currentUser.name, customer: ord.customer, detail: ord.doneReason, sentAt: Date.now() })
         }).catch(() => {});
-
-        const tgAdminMsg = `✅ <b>تم حل العطل بواسطة الفني: ${currentUser.name}</b>\n\n👤 <b>العميل:</b> ${ord.customer}\n📝 <b>التفاصيل:</b> ${reason}`;
-        await sendTelegramMessage(ADMIN_TELEGRAM_CHAT, tgAdminMsg, true);
-        sendNtfyPush(`تم إنجاز العطل ✅ (${currentUser.name})`, `العميل: ${ord.customer}\nما تم: ${reason}`);
-
-        closeSolveModal();
-        renderTech();
-        await syncDown(true);
-        toastNative('تم تأكيد الحل وتحديث الحالة بنجاح ✓');
+        await sendTelegramMessage(ADMIN_TELEGRAM_CHAT, `✅ <b>تم حل العطل بواسطة الفني: ${currentUser.name}</b>\n👤 <b>العميل:</b> ${ord.customer}`, true);
+        closeSolveModal(); renderTech(); await syncDown(true);
       } finally {
         isSubmittingOrderAction = false;
-        if (btn) {
-          btn.disabled = false;
-          btn.innerText = prevBtnText;
-        }
+        if (btn) { btn.disabled = false; btn.innerText = 'تأكيد الحل ✓'; }
       }
     }
 
-    function openPostponeModal(id) {
-      document.getElementById('postponeOrderId').value = id;
-      document.getElementById('postponeReasonText').value = '';
-      document.getElementById('modalPostponeOrder').classList.remove('hidden');
-    }
-
-    function closePostponeModal() {
-      document.getElementById('modalPostponeOrder').classList.add('hidden');
-    }
+    function openPostponeModal(id) { document.getElementById('postponeOrderId').value = id; document.getElementById('postponeReasonText').value = ''; document.getElementById('modalPostponeOrder').classList.remove('hidden'); }
+    function closePostponeModal() { document.getElementById('modalPostponeOrder').classList.add('hidden'); }
 
     async function submitPostponeOrder() {
       if (isSubmittingOrderAction) return;
-      const id = document.getElementById('postponeOrderId').value;
-      const reason = document.getElementById('postponeReasonText').value.trim() || 'تم التأجيل';
-      const ord = appOrders.find(o => o.id === id);
-
+      const ord = appOrders.find(o => o.id === document.getElementById('postponeOrderId').value);
       if (!ord || !currentUser) return;
       isSubmittingOrderAction = true;
-
       const btn = document.getElementById('btnConfirmPostpone');
-      const prevBtnText = btn ? btn.innerText : 'حفظ التأجيل ⏳';
-      if (btn) {
-        btn.disabled = true;
-        btn.innerText = 'جاري الحفظ...';
-      }
-
+      if (btn) { btn.disabled = true; btn.innerText = 'جاري الحفظ...'; }
       try {
-        const prevStatus = ord.status;
-        const prevPostponeReason = ord.postponeReason;
-
         ord.status = 'postponed';
-        ord.postponeReason = reason;
-
-        const savedOrdersOk = await pushOrdersToCloud();
-        if (!savedOrdersOk) {
-          ord.status = prevStatus;
-          ord.postponeReason = prevPostponeReason;
-          toastNative('تعذر حفظ التأجيل على السحابة، يرجى المحاولة مرة أخرى.');
-          return;
-        }
-
-        const alertUniqueId = 'POSTPONE-' + Date.now();
-        const adminAlertPayload = {
-          id: alertUniqueId,
-          type: 'postpone',
-          tech: currentUser.name,
-          customer: ord.customer,
-          detail: reason,
-          sentAt: Date.now()
-        };
-
-        localStorage.setItem('last_processed_admin_alert_id', alertUniqueId);
-
-        await fetch(`${FIREBASE_DB}/bonus_system_data/latestAdminAlert.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(adminAlertPayload)
-        }).catch(() => {});
-
-        const tgAdminMsg = `⏳ <b>تم تأجيل الطلب بواسطة الفني: ${currentUser.name}</b>\n\n👤 <b>العميل:</b> ${ord.customer}\n📝 <b>السبب:</b> ${reason}`;
-        await sendTelegramMessage(ADMIN_TELEGRAM_CHAT, tgAdminMsg, true);
-        sendNtfyPush(`تم تأجيل الطلب ⏳ (${currentUser.name})`, `العميل: ${ord.customer}\nالسبب: ${reason}`);
-
-        closePostponeModal();
-        renderTech();
-        await syncDown(true);
-        toastNative('تم حفظ التأجيل وإشعار الإدارة ✓');
+        ord.postponeReason = document.getElementById('postponeReasonText').value.trim() || 'تم التأجيل';
+        await pushOrdersToCloud();
+        closePostponeModal(); renderTech(); await syncDown(true);
       } finally {
         isSubmittingOrderAction = false;
-        if (btn) {
-          btn.disabled = false;
-          btn.innerText = prevBtnText;
-        }
-      }
-    }
-
-    // ====== معالجة رسائل الأزرار الثابتة في تليجرام بسحب أحدث رسالة فقط وتخزين الـ offset سحابياً ======
-    let isProcessingTelegram = false;
-
-    async function pollTelegramBotUpdates() {
-      if (isProcessingTelegram) return;
-      isProcessingTelegram = true;
-
-      try {
-        let cloudOffsetRes = await fetch(`${FIREBASE_DB}/bonus_system_data/last_tg_offset.json`);
-        let cloudOffset = await cloudOffsetRes.json();
-        let lastProcessedUpdateId = Number(cloudOffset) || 0;
-
-        const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getUpdates?offset=${lastProcessedUpdateId + 1}&limit=1&timeout=1`;
-        const res = await fetch(url);
-        const data = await res.json();
-
-        if (data.ok && Array.isArray(data.result) && data.result.length > 0) {
-          const update = data.result[0];
-          lastProcessedUpdateId = update.update_id;
-          
-          await fetch(`${FIREBASE_DB}/bonus_system_data/last_tg_offset.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(lastProcessedUpdateId)
-          });
-
-          if (update.message && update.message.date) {
-            const messageAge = Math.floor(Date.now() / 1000) - update.message.date;
-            if (messageAge > 12) {
-              isProcessingTelegram = false;
-              return;
-            }
-          }
-
-          if (update.message && update.message.text) {
-            const msgText = update.message.text.trim();
-            const chatId = update.message.chat.id;
-            const userFirstName = update.message.from.first_name || 'الفني';
-
-            const techObj = appAccounts.find(a => a.telegramChatId == chatId);
-            const techName = techObj ? techObj.name : null;
-
-            if (!techName) {
-              if (msgText.includes('أعطالي المتبقية') || msgText.includes('المكافآت') || msgText.includes('تقرير اليوم') || msgText.startsWith('/start')) {
-                await sendTelegramMessage(chatId, `⚠️ أهلاً بك يا ${userFirstName}.\nعذراً، معرف تليجرام الخاص بك غير مسجل في نظام الإدارة لدى المدير.`, true);
-              }
-              isProcessingTelegram = false;
-              return;
-            }
-
-            // 1. زر "أعطالي المتبقية"
-            if (msgText.includes('أعطالي المتبقية') || msgText.startsWith('/my_status')) {
-              const myAssignedOrders = appOrders.filter(o => o.tech === techName && o.status !== 'done');
-              const myPostponedOrders = myAssignedOrders.filter(o => o.status === 'postponed');
-              const myPendingActive = myAssignedOrders.filter(o => o.status === 'pending');
-
-              const replyText = `👷 <b>أهلاً بك يا ${techName}</b>\n\n` +
-                `📊 <b>أعطالك المتبقية الحالية:</b>\n` +
-                `🚀 الأعطال المطلوبة منك إنجازها: <b>${myPendingActive.length}</b>\n` +
-                `⏸️ الطلبات المؤجلة: <b>${myPostponedOrders.length}</b>\n\n` +
-                `🔥 <i>شد حيلك، خلص اللي عليك!</i>`;
-
-              await sendTelegramMessage(chatId, replyText, true);
-            }
-
-            // 2. زر "المكافآت"
-            else if (msgText.includes('المكافآت')) {
-              const bonusTotal = techObj.accumulatedBonus || 0;
-              const replyText = `🎁 <b>حصالة مكافآتك يا ${techName}:</b>\n\n` +
-                `💰 إجمالي رصيد البونص المستحق لك: <b>${bonusTotal} ج</b>\n\n` +
-                `✨ <i>استمر في الإنجاز لتزيد مكافآتك!</i>`;
-
-              await sendTelegramMessage(chatId, replyText, true);
-            }
-
-            // 3. زر "تقرير اليوم"
-            else if (msgText.includes('تقرير اليوم')) {
-              const todayStr = getToday();
-              const todayDoneOrders = appOrders.filter(o => o.tech === techName && o.status === 'done' && o.date === todayStr);
-
-              let reportText = `📋 <b>تقرير إنجازك اليوم (${todayStr}):</b>\n\n`;
-              if (todayDoneOrders.length === 0) {
-                reportText += `⚠️ لم تقم بإنهاء أي أعطال حتى الآن اليوم. شد حيلك! 💪`;
-              } else {
-                reportText += `✅ عدد الأعطال المنجزة اليوم: <b>${todayDoneOrders.length}</b>\n\n`;
-                todayDoneOrders.forEach((ord, index) => {
-                  reportText += `<b>${index + 1}. العميل:</b> ${ord.customer}\n`;
-                  reportText += `   🔹 <b>النوع:</b> ${ord.jobType || 'عطل'}\n`;
-                  reportText += `   📝 <b>ما تم:</b> ${ord.doneReason || 'تم الحل'}\n\n`;
-                });
-              }
-
-              await sendTelegramMessage(chatId, reportText, true);
-            }
-          }
-        }
-      } catch (e) {
-      } finally {
-        isProcessingTelegram = false;
-      }
-    }
-
-    let isFetchingInstantAlert = false;
-    function instantAlertsCheck() {
-      if (!currentUser || isFetchingInstantAlert) return;
-      isFetchingInstantAlert = true;
-
-      const t = Date.now();
-
-      if (currentUser.role === 'admin') {
-        fetch(`${FIREBASE_DB}/bonus_system_data/latestAdminAlert.json?ts=${t}`, { cache: 'no-store' })
-          .then(res => res.json())
-          .then(alert => {
-            if (alert) {
-              const processedAdminAlertId = localStorage.getItem('last_processed_admin_alert_id');
-              if (alert.id && alert.id !== processedAdminAlertId) {
-                syncDown(true);
-              }
-              checkIncomingAlerts({ latestAdminAlert: alert });
-            }
-          })
-          .catch(() => {})
-          .finally(() => { isFetchingInstantAlert = false; });
-      } else if (currentUser.role === 'tech') {
-        Promise.all([
-          fetch(`${FIREBASE_DB}/bonus_system_data/latestOrderAlert.json?ts=${t}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null),
-          fetch(`${FIREBASE_DB}/bonus_system_data/latestBonusAlert.json?ts=${t}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null)
-        ]).then(([orderAlert, bonusAlert]) => {
-          if (orderAlert) checkIncomingAlerts({ latestOrderAlert: orderAlert });
-          if (bonusAlert) checkIncomingAlerts({ latestBonusAlert: bonusAlert });
-        }).finally(() => { isFetchingInstantAlert = false; });
-      } else {
-        isFetchingInstantAlert = false;
+        if (btn) { btn.disabled = false; btn.innerText = 'حفظ التأجيل ⏳'; }
       }
     }
 
     async function pushOrdersToCloud() {
       try {
         const res = await fetch(`${FIREBASE_DB}/bonus_system_data/orders.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(appOrders)
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(appOrders)
         });
         return res.ok;
-      } catch (e) {
-        return false;
-      }
+      } catch (e) { return false; }
     }
 
     async function syncDown(force = false) {
@@ -2620,44 +1856,35 @@
         const res = await fetch(`${FIREBASE_DB}/bonus_system_data.json?ts=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (!data) return;
-
-        if (Array.isArray(data.accounts) && data.accounts.length > 0) {
-          appAccounts = data.accounts;
-        }
-        if (Array.isArray(data.orders)) {
-          appOrders = data.orders;
-        }
+        if (Array.isArray(data.accounts) && data.accounts.length) appAccounts = data.accounts;
+        if (Array.isArray(data.orders)) appOrders = data.orders;
         if (Array.isArray(data.bonusRecords)) bonusRecords = data.bonusRecords;
+        if (Array.isArray(data.materialPrices) && data.materialPrices.length) {
+          materialPrices = data.materialPrices;
+          localStorage.setItem('saved_material_prices', JSON.stringify(materialPrices));
+        }
+        if (Array.isArray(data.materialLogs)) {
+          materialLogs = data.materialLogs;
+          localStorage.setItem('saved_material_logs', JSON.stringify(materialLogs));
+        }
         if (typeof data.reminderTemplate === 'string' && data.reminderTemplate.trim()) {
           reminderTemplate = data.reminderTemplate;
           localStorage.setItem('saved_reminder_template', reminderTemplate);
-          const tplInput = document.getElementById('reminderTemplateInput');
-          if (tplInput && document.activeElement !== tplInput) {
-            tplInput.value = reminderTemplate;
-          }
         }
-
         if (data.presence) {
           Object.keys(data.presence).forEach(techId => {
             const target = appAccounts.find(a => a.id == techId);
-            if (target && data.presence[techId].lastSeen) {
-              target.lastSeen = data.presence[techId].lastSeen;
-            }
+            if (target && data.presence[techId].lastSeen) target.lastSeen = data.presence[techId].lastSeen;
           });
         }
-
         checkIncomingAlerts(data);
-
         if (currentUser) {
-          const updated = appAccounts.find(a => (a.username && currentUser.username && a.username.toLowerCase() === currentUser.username.toLowerCase()) || a.id === currentUser.id);
-          if (updated) {
-            currentUser = Object.assign({}, currentUser, updated);
-          }
+          const updated = appAccounts.find(a => a.id === currentUser.id);
+          if (updated) currentUser = Object.assign({}, currentUser, updated);
           if (currentUser.role === 'admin') {
-            renderAdmin();
-            renderBonusHistoryLog();
+            renderAdmin(); renderBonusHistoryLog(); renderAdminMaterialPrices(); renderAdminMaterialLogs();
           } else {
-            renderTech();
+            renderTech(); renderTechMaterialsHistory();
           }
         }
       } catch (_) {}
@@ -2665,43 +1892,43 @@
 
     function syncUp() {
       fetch(`${FIREBASE_DB}/bonus_system_data.json`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           accounts: appAccounts,
           orders: appOrders,
           bonusRecords: bonusRecords,
+          materialPrices: materialPrices,
+          materialLogs: materialLogs,
           reminderTemplate: reminderTemplate
         })
       }).catch(() => {});
     }
 
+    let isFetchingInstantAlert = false;
+    function instantAlertsCheck() {
+      if (!currentUser || isFetchingInstantAlert) return;
+      isFetchingInstantAlert = true;
+      const t = Date.now();
+      const path = currentUser.role === 'admin' ? 'latestAdminAlert.json' : 'latestOrderAlert.json';
+      fetch(`${FIREBASE_DB}/bonus_system_data/${path}?ts=${t}`, { cache: 'no-store' })
+        .then(r => r.json())
+        .then(alert => {
+          if (!alert) return;
+          if (currentUser.role === 'admin' && alert.id && alert.id !== localStorage.getItem('last_processed_admin_alert_id')) syncDown(true);
+          checkIncomingAlerts(currentUser.role === 'admin' ? { latestAdminAlert: alert } : { latestOrderAlert: alert });
+        })
+        .catch(() => {})
+        .finally(() => { isFetchingInstantAlert = false; });
+    }
+
     window.onload = function() {
-      try {
-        const saved = localStorage.getItem('saved_active_user');
-        if (saved) {
-          currentUser = JSON.parse(saved);
-        }
-      } catch(e) {
-        currentUser = null;
-      }
-
-      forceLightModeEverywhere();
-      showUserScreen();
-      requestNotificationPermission();
-      requestWakeLock();
-
-      if (currentUser && currentUser.role === 'tech') {
-        sendTechHeartbeat();
-        markOrderAsSeenOnAppLogin();
-      }
-
+      try { const saved = localStorage.getItem('saved_active_user'); if (saved) currentUser = JSON.parse(saved); } catch(e) {}
+      forceLightModeEverywhere(); showUserScreen(); requestNotificationPermission(); requestWakeLock();
+      if (currentUser && currentUser.role === 'tech') { sendTechHeartbeat(); markOrderAsSeenOnAppLogin(); }
       syncDown(true);
-
-      setInterval(instantAlertsCheck, 1000);
-      setInterval(() => syncDown(false), 4000);
+      setInterval(instantAlertsCheck, 1500);
+      setInterval(() => syncDown(false), 5000);
       setInterval(sendTechHeartbeat, 15000);
-      setInterval(pollTelegramBotUpdates, 2000);
     };
   </script>
 </body>
