@@ -161,12 +161,6 @@
       margin-bottom: 12px; 
       box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.08), 0 2px 4px -2px rgba(15, 23, 42, 0.06); 
     }
-
-    .order-delayed-box {
-      background-color: #fff5f5 !important;
-      border: 2px solid #f87171 !important;
-      box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.15) !important; 
-    }
     
     .badge { padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; display: inline-block; }
     
@@ -175,35 +169,11 @@
     .badge-postponed { background-color: #fffbeb !important; color: #d97706 !important; border: 1px solid #fde68a !important; }
     .badge-done { background-color: #ecfdf5 !important; color: #059669 !important; border: 1px solid #a7f3d0 !important; }
 
-    .badge-seen { 
-      background-color: #f0fdf4 !important; 
-      color: #16a34a !important; 
-      border: 1px solid #86efac !important; 
-      font-size: 10px; 
-      font-weight: 900; 
-      padding: 2px 6px; 
-      border-radius: 5px; 
-      display: inline-block; 
-      margin-top: 4px;
-    }
-
     .badge-job-fault { background-color: #fff7ed !important; color: #ea580c !important; border: 1px solid #fed7aa !important; }
-    .badge-job-install { background-color: #eff6ff !important; color: #1d4ed8 !important; border: 1px solid #bfdbfe !important; }
-    .badge-job-check { background-color: #f5f3ff !important; color: #7c3aed !important; border: 1px solid #ddd6fe !important; }
-    .badge-job-inspect { background-color: #f0fdfa !important; color: #0d9488 !important; border: 1px solid #99f6e4 !important; }
-    .badge-job-repeat { background-color: #fef2f2 !important; color: #b91c1c !important; border: 1px solid #fca5a5 !important; }
 
     .badge-time-today { background-color: #ecfdf5 !important; color: #059669 !important; border: 1px solid #a7f3d0 !important; font-size: 10px; }
     .badge-time-yesterday { background-color: #fff7ed !important; color: #ea580c !important; border: 1px solid #fed7aa !important; font-size: 10px; font-weight: 800; }
     .badge-time-older { background-color: #f8fafc !important; color: #64748b !important; border: 1px solid #e2e8f0 !important; font-size: 10px; font-weight: 700; }
-
-    .badge-delayed-alert {
-      background-color: #fee2e2 !important;
-      color: #b91c1c !important;
-      border: 1px solid #f87171 !important;
-      font-size: 10px;
-      font-weight: 900;
-    }
 
     .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-left: 5px; }
     .status-online { background-color: #10b981 !important; }
@@ -544,6 +514,21 @@
     </header>
 
     <div class="container" style="padding-bottom: 50px;">
+      <!-- إرسال إشعار تليجرام مباشر لفني معين -->
+      <div class="card" style="background-color: #f0f9ff !important; border: 2px solid #38bdf8 !important;">
+        <h5 style="font-size: 12px; font-weight: 900; color: #0369a1; margin-bottom: 6px;">✈️ إرسال إشعار تليجرام لفني معين:</h5>
+        <select id="tgTargetTechSelect" class="input-control" style="font-weight: 800;"></select>
+
+        <div style="display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px;">
+          <button type="button" onclick="setQuickTgPreset('🔄 برجاء تحديث التطبيق الآن لأحدث نسخة.')" class="tech-pill">🔄 حدّث التطبيق</button>
+          <button type="button" onclick="setQuickTgPreset('👀 تابع تطبيقك، يوجد تحديث أو متابعة مطلوبة.')" class="tech-pill">👀 تابع تطبيقك</button>
+          <button type="button" onclick="setQuickTgPreset('📞 يرجى التواصل مع الإدارة فوراً.')" class="tech-pill">📞 كلم الإدارة</button>
+        </div>
+
+        <input type="text" id="tgCustomMessageInput" placeholder="اكتب رسالتك للفني..." class="input-control">
+        <button type="button" onclick="sendCustomTelegramToTech()" class="btn btn-primary" style="background-color: #0284c7 !important;">إرسال الإشعار الآن ✈️🚀</button>
+      </div>
+
       <!-- تسعير الخامات للمدير -->
       <div class="card" style="background-color: #eff6ff !important; border: 2px solid #93c5fd !important;">
         <h5 style="font-size: 12px; font-weight: 900; color: #1d4ed8; margin-bottom: 6px;">🧱 تسعير الخامات (يُستخدم في حساب الفني تلقائياً):</h5>
@@ -705,7 +690,11 @@
       <div id="techMaterialsSection" class="hidden">
         <div class="card">
           <h4 style="font-size: 13px; font-weight: 900; color: #1d4ed8; margin-bottom: 8px;">🧱 حاسبة خامات التركيب والصيانة</h4>
-          <input type="text" id="matCustomerNote" placeholder="اسم العميل أو ملاحظة (اختياري)" class="input-control">
+          <select id="matCustomerSelect" class="input-control" onchange="toggleCustomMatCustomer()" style="font-weight: 800;">
+            <option value="">اختر العميل المرتبط بالخامات...</option>
+            <option value="__custom__">✍️ عميل خارجي / كتابة يدوية</option>
+          </select>
+          <input type="text" id="matCustomerCustom" placeholder="اكتب اسم العميل (اختياري)" class="input-control hidden">
           <div id="techMaterialRows"></div>
           <button type="button" onclick="addTechMaterialRow()" class="btn btn-secondary" style="margin-bottom: 10px; font-size: 11px;">+ إضافة خامة أخرى</button>
 
@@ -782,6 +771,45 @@
       toastNative('تمت استعادة الديباجة الافتراضية ✓');
     }
 
+    // ====== إشعار تليجرام مباشر لفني معين ======
+    function populateTelegramTechSelect() {
+      const sel = document.getElementById('tgTargetTechSelect');
+      if (!sel) return;
+      const techs = appAccounts.filter(a => a.role === 'tech');
+      sel.innerHTML = techs.map(t => {
+        const hasTg = t.telegramChatId ? '✅' : '⚠️ بدون Chat ID';
+        return `<option value="${t.name}">${t.name} (${hasTg})</option>`;
+      }).join('');
+    }
+
+    function setQuickTgPreset(text) {
+      const inp = document.getElementById('tgCustomMessageInput');
+      if (inp) inp.value = text;
+    }
+
+    async function sendCustomTelegramToTech() {
+      const techName = document.getElementById('tgTargetTechSelect')?.value;
+      const msg = (document.getElementById('tgCustomMessageInput')?.value || '').trim();
+      if (!techName) return toastNative('اختر الفني أولاً');
+      if (!msg) return toastNative('اكتب نص الإشعار أولاً');
+
+      const techObj = appAccounts.find(a => a.name === techName);
+      const chatId = techObj && techObj.telegramChatId ? techObj.telegramChatId.trim() : '';
+      if (!chatId) return toastNative(`الفني (${techName}) لا يملك Telegram Chat ID في الإعدادات`);
+
+      const ok = await sendTelegramMessage(
+        chatId,
+        `📢 <b>تنبيه من الإدارة إلى ${techName}</b>\n\n${msg}`,
+        true
+      );
+      if (ok) {
+        document.getElementById('tgCustomMessageInput').value = '';
+        toastNative(`تم إرسال إشعار التليجرام إلى ${techName} ✓`);
+      } else {
+        toastNative('تعذر إرسال الإشعار، تحقق من Chat ID أو الاتصال');
+      }
+    }
+
     // ====== نظام تسعير وحساب الخامات ======
     function addMaterialPriceItem() {
       const name = (document.getElementById('newMaterialName').value || '').trim();
@@ -847,13 +875,14 @@
 
       listBox.innerHTML = logs.map(l => {
         const itemsText = (l.items || []).map(it => `${it.name} (${it.qty} × ${it.unitPrice} = ${it.subtotal} ج)`).join(' • ');
+        const custLabel = l.customer ? `👤 العميل: ${l.customer}` : (l.note || '');
         return `
           <div class="material-row-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
               <strong style="font-size:12px; color:#0f172a;">👷 ${l.tech}</strong>
               <strong style="font-size:13px; color:#1d4ed8;">${l.total} ج</strong>
             </div>
-            <div style="font-size:10px; color:#64748b; margin-bottom:3px;">${l.date} ${l.note ? '• ' + l.note : ''}</div>
+            <div style="font-size:10px; color:#64748b; margin-bottom:3px;">${l.date} ${custLabel ? '• ' + custLabel : ''}</div>
             <div style="font-size:11px; color:#334155;">${itemsText}</div>
           </div>
         `;
@@ -869,7 +898,38 @@
       }
     }
 
+    function populateMaterialsCustomersSelect() {
+      const sel = document.getElementById('matCustomerSelect');
+      if (!sel || !currentUser) return;
+      const mineOrders = appOrders.filter(o => o.tech === currentUser.name);
+      const uniqueCustomers = [...new Set(mineOrders.map(o => o.customer).filter(Boolean))];
+
+      const prevVal = sel.value;
+      sel.innerHTML =
+        '<option value="">اختر العميل المرتبط بالخامات...</option>' +
+        uniqueCustomers.map(c => `<option value="${c}">👤 ${c}</option>`).join('') +
+        '<option value="__custom__">✍️ عميل خارجي / كتابة يدوية</option>';
+
+      if (prevVal && [...sel.options].some(o => o.value === prevVal)) sel.value = prevVal;
+      toggleCustomMatCustomer();
+    }
+
+    function toggleCustomMatCustomer() {
+      const sel = document.getElementById('matCustomerSelect');
+      const customInp = document.getElementById('matCustomerCustom');
+      if (!sel || !customInp) return;
+      customInp.classList.toggle('hidden', sel.value !== '__custom__');
+    }
+
+    function getSelectedMaterialCustomer() {
+      const sel = document.getElementById('matCustomerSelect');
+      if (!sel) return '';
+      if (sel.value === '__custom__') return (document.getElementById('matCustomerCustom')?.value || '').trim();
+      return sel.value.trim();
+    }
+
     function initTechMaterialsTab() {
+      populateMaterialsCustomersSelect();
       if (!techDraftRows.length) {
         const firstMat = materialPrices[0] || { name: '', price: 0 };
         techDraftRows = [{ name: firstMat.name, qty: 1 }];
@@ -954,7 +1014,8 @@
 
     async function submitTechMaterials() {
       if (!currentUser) return;
-      const note = (document.getElementById('matCustomerNote').value || '').trim();
+      const customer = getSelectedMaterialCustomer();
+      const note = customer ? `العميل: ${customer}` : '';
       const items = [];
       let total = 0;
 
@@ -972,6 +1033,7 @@
       const record = {
         id: 'MAT-' + Date.now(),
         tech: currentUser.name,
+        customer,
         note,
         date: getToday(),
         items,
@@ -992,10 +1054,13 @@
         });
 
         const summaryLines = items.map(i => `• ${i.name}: ${i.qty} × ${i.unitPrice} = <b>${i.subtotal} ج</b>`).join('\n');
-        const tgMsg = `🧱 <b>صرف خامات جديد من الفني: ${currentUser.name}</b>\n${note ? `📝 <b>ملاحظة:</b> ${note}\n` : ''}${summaryLines}\n💰 <b>الإجمالي:</b> ${total} ج`;
+        const tgMsg = `🧱 <b>صرف خامات جديد من الفني: ${currentUser.name}</b>\n${customer ? `👤 <b>العميل:</b> ${customer}\n` : ''}${summaryLines}\n💰 <b>الإجمالي:</b> ${total} ج`;
         await sendTelegramMessage(ADMIN_TELEGRAM_CHAT, tgMsg, true);
 
-        document.getElementById('matCustomerNote').value = '';
+        const matSel = document.getElementById('matCustomerSelect');
+        const matCustom = document.getElementById('matCustomerCustom');
+        if (matSel) matSel.value = '';
+        if (matCustom) { matCustom.value = ''; matCustom.classList.add('hidden'); }
         techDraftRows = [];
         initTechMaterialsTab();
         toastNative(`تم حفظ الخامات بإجمالي ${total} ج ✓`);
@@ -1014,10 +1079,11 @@
       }
       box.innerHTML = mine.slice(0, 15).map(l => {
         const lines = (l.items || []).map(i => `${i.name} (${i.qty} = ${i.subtotal} ج)`).join(' • ');
+        const custLabel = l.customer ? `👤 ${l.customer}` : (l.note || '');
         return `
           <div class="material-row-card">
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
-              <span style="font-size:11px; font-weight:800; color:#475569;">${l.date} ${l.note ? '• ' + l.note : ''}</span>
+              <span style="font-size:11px; font-weight:800; color:#475569;">${l.date} ${custLabel ? '• ' + custLabel : ''}</span>
               <strong style="font-size:12px; color:#059669;">${l.total} ج</strong>
             </div>
             <div style="font-size:11px; color:#0f172a;">${lines}</div>
@@ -1173,17 +1239,6 @@
       if (orderDate === today) return `<span class="badge badge-time-today">اليوم 🟢</span>`;
       if (orderDate === yesterday) return `<span class="badge badge-time-yesterday">أمس ⚠️</span>`;
       return `<span class="badge badge-time-older">📅 ${orderDate}</span>`;
-    }
-
-    function checkOrderDelay(order) {
-      if (order.status === 'done') return { isDelayed: false, hours: 0 };
-      const now = Date.now(), created = Number(order.createdAt) || 0, today = getToday();
-      if (order.date && order.date !== today) return { isDelayed: true, hours: 'سابق' };
-      if (created > 0) {
-        const diffHours = (now - created) / (1000 * 60 * 60);
-        if (diffHours >= 3) return { isDelayed: true, hours: Math.floor(diffHours) };
-      }
-      return { isDelayed: false, hours: 0 };
     }
 
     function formatLastSeen(timestamp) {
@@ -1367,6 +1422,7 @@
       document.getElementById('adminUserField').value = adm.username;
       document.getElementById('adminPassField').value = adm.pass;
       document.getElementById('reminderTemplateInput').value = reminderTemplate;
+      populateTelegramTechSelect();
       populateSettingsTechSelects();
       loadSelectedTechData();
       renderBonusHistoryLog();
@@ -1485,7 +1541,7 @@
         appOrders.forEach(o => { if (o.tech === oldName) o.tech = tech.name; });
         bonusRecords.forEach(b => { if (b.tech === oldName) b.tech = tech.name; });
       }
-      populateSettingsTechSelects(); renderAdmin(); syncUp(); toastNative('تم الحفظ ✓');
+      populateSettingsTechSelects(); populateTelegramTechSelect(); renderAdmin(); syncUp(); toastNative('تم الحفظ ✓');
     }
 
     function deleteSelectedTechAccount() {
@@ -1493,7 +1549,7 @@
       const tech = appAccounts.find(a => a.id == id);
       if (tech && confirm(`حذف الفني (${tech.name})؟`)) {
         appAccounts = appAccounts.filter(a => a.id != id);
-        populateSettingsTechSelects(); loadSelectedTechData(); renderAdmin(); syncUp();
+        populateSettingsTechSelects(); populateTelegramTechSelect(); loadSelectedTechData(); renderAdmin(); syncUp();
       }
     }
 
@@ -1503,7 +1559,7 @@
       if (!name || !user || !pass) return toastNative('يرجى ملء البيانات');
       appAccounts.push({ id: Date.now(), role: 'tech', name, username: user, pass, accumulatedBonus: 0, lastSeen: 0, telegramChatId: tgId || '' });
       ['addTechName','addTechUser','addTechPass','addTechTelegram'].forEach(id => document.getElementById(id).value = '');
-      populateSettingsTechSelects(); loadSelectedTechData(); renderAdmin(); syncUp(); toastNative('تمت الإضافة ➕');
+      populateSettingsTechSelects(); populateTelegramTechSelect(); loadSelectedTechData(); renderAdmin(); syncUp(); toastNative('تمت الإضافة ➕');
     }
 
     function saveAdminCredentials() {
@@ -1882,9 +1938,9 @@
           const updated = appAccounts.find(a => a.id === currentUser.id);
           if (updated) currentUser = Object.assign({}, currentUser, updated);
           if (currentUser.role === 'admin') {
-            renderAdmin(); renderBonusHistoryLog(); renderAdminMaterialPrices(); renderAdminMaterialLogs();
+            renderAdmin(); renderBonusHistoryLog(); renderAdminMaterialPrices(); renderAdminMaterialLogs(); populateTelegramTechSelect();
           } else {
-            renderTech(); renderTechMaterialsHistory();
+            renderTech(); renderTechMaterialsHistory(); populateMaterialsCustomersSelect();
           }
         }
       } catch (_) {}
