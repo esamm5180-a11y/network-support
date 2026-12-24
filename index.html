@@ -771,15 +771,21 @@
       toastNative('تمت استعادة الديباجة الافتراضية ✓');
     }
 
-    // ====== إشعار تليجرام مباشر لفني معين ======
+    // ====== إشعار تليجرام مباشر لفني معين (مربوط بالـ ID) ======
     function populateTelegramTechSelect() {
       const sel = document.getElementById('tgTargetTechSelect');
       if (!sel) return;
+      const prevId = sel.value;
       const techs = appAccounts.filter(a => a.role === 'tech');
+
       sel.innerHTML = techs.map(t => {
-        const hasTg = t.telegramChatId ? '✅' : '⚠️ بدون Chat ID';
-        return `<option value="${t.name}">${t.name} (${hasTg})</option>`;
+        const hasTg = t.telegramChatId && String(t.telegramChatId).trim() ? '✅' : '⚠️ بدون Chat ID';
+        return `<option value="${String(t.id)}">${t.name} (${hasTg})</option>`;
       }).join('');
+
+      if (prevId && techs.some(t => String(t.id) === String(prevId))) {
+        sel.value = prevId;
+      }
     }
 
     function setQuickTgPreset(text) {
@@ -788,23 +794,26 @@
     }
 
     async function sendCustomTelegramToTech() {
-      const techName = document.getElementById('tgTargetTechSelect')?.value;
+      const sel = document.getElementById('tgTargetTechSelect');
+      const techId = sel ? sel.value : '';
       const msg = (document.getElementById('tgCustomMessageInput')?.value || '').trim();
-      if (!techName) return toastNative('اختر الفني أولاً');
+      if (!techId) return toastNative('اختر الفني أولاً');
       if (!msg) return toastNative('اكتب نص الإشعار أولاً');
 
-      const techObj = appAccounts.find(a => a.name === techName);
-      const chatId = techObj && techObj.telegramChatId ? techObj.telegramChatId.trim() : '';
-      if (!chatId) return toastNative(`الفني (${techName}) لا يملك Telegram Chat ID في الإعدادات`);
+      const techObj = appAccounts.find(a => String(a.id) === String(techId));
+      if (!techObj) return toastNative('تعذر العثور على الفني المختار');
+
+      const chatId = techObj.telegramChatId ? String(techObj.telegramChatId).trim() : '';
+      if (!chatId) return toastNative(`الفني (${techObj.name}) لا يملك Telegram Chat ID في الإعدادات`);
 
       const ok = await sendTelegramMessage(
         chatId,
-        `📢 <b>تنبيه من الإدارة إلى ${techName}</b>\n\n${msg}`,
+        `📢 <b>تنبيه من الإدارة إلى ${techObj.name}</b>\n\n${msg}`,
         true
       );
       if (ok) {
         document.getElementById('tgCustomMessageInput').value = '';
-        toastNative(`تم إرسال إشعار التليجرام إلى ${techName} ✓`);
+        toastNative(`تم إرسال إشعار التليجرام إلى ${techObj.name} ✓`);
       } else {
         toastNative('تعذر إرسال الإشعار، تحقق من Chat ID أو الاتصال');
       }
@@ -1938,7 +1947,7 @@
           const updated = appAccounts.find(a => a.id === currentUser.id);
           if (updated) currentUser = Object.assign({}, currentUser, updated);
           if (currentUser.role === 'admin') {
-            renderAdmin(); renderBonusHistoryLog(); renderAdminMaterialPrices(); renderAdminMaterialLogs(); populateTelegramTechSelect();
+            renderAdmin(); renderBonusHistoryLog(); renderAdminMaterialPrices(); renderAdminMaterialLogs();
           } else {
             renderTech(); renderTechMaterialsHistory(); populateMaterialsCustomersSelect();
           }
