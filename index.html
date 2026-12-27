@@ -486,6 +486,11 @@
     <div class="container">
       <div id="techSubFilterBar" class="sub-filter-bar hidden"></div>
 
+      <!-- بحث سريع في الأعطال عند المدير -->
+      <div style="margin-bottom: 8px;">
+        <input type="search" id="adminOrderSearchInput" oninput="renderAdminOrders()" placeholder="🔍 ابحث عن عميل بالاسم أو الرقم أو العنوان..." class="input-control" style="margin-bottom: 0;">
+      </div>
+
       <!-- فلتر التاريخ -->
       <div class="card" style="padding: 8px 10px; margin-bottom: 8px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -1706,6 +1711,8 @@
 
     function openOrdersPage(type) {
       adminFilter = type; selectedTechFilter = 'all'; selectedDateFilter = 'all';
+      const searchInp = document.getElementById('adminOrderSearchInput');
+      if (searchInp) searchInp.value = '';
       localStorage.setItem('admin_current_page', 'orders'); localStorage.setItem('admin_current_tab', type);
       const titles = { pending: '⏳ الطلبات المعلقة', assigned: '🚀 الطلبات الجارية', postponed: '⏸️ الطلبات المؤجلة', done: '✅ الطلبات المنجزة' };
       document.getElementById('ordersPageTitle').innerText = titles[type] || 'الطلبات';
@@ -1778,17 +1785,29 @@
       if (isUserInteractingWithSelect) return;
       const ordBox = document.getElementById('adminOrdersList');
       const techs = appAccounts.filter(a => a.role === 'tech');
-      let filtered = appOrders.filter(o => {
+      const q = (document.getElementById('adminOrderSearchInput')?.value || '').trim().toLowerCase();
+
+      let filtered = q ? appOrders.slice() : appOrders.filter(o => {
         if (adminFilter === 'pending') return o.status === 'pending' && !o.tech;
         if (adminFilter === 'assigned') return o.status === 'pending' && o.tech;
         return o.status === adminFilter;
       });
-      if (adminFilter !== 'pending' && selectedTechFilter !== 'all') filtered = filtered.filter(o => o.tech === selectedTechFilter);
-      if (selectedDateFilter === 'today') filtered = filtered.filter(o => o.date === getToday());
-      else if (selectedDateFilter === 'yesterday') filtered = filtered.filter(o => o.date === getYesterday());
-      else if (selectedDateFilter !== 'all') filtered = filtered.filter(o => o.date === selectedDateFilter);
 
-      if (!filtered.length) { ordBox.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد طلبات</p>'; return; }
+      if (q) {
+        filtered = filtered.filter(o =>
+          String(o.customer || '').toLowerCase().includes(q) ||
+          String(o.phone || '').toLowerCase().includes(q) ||
+          String(o.desc || '').toLowerCase().includes(q) ||
+          String(o.jobType || '').toLowerCase().includes(q)
+        );
+      } else {
+        if (adminFilter !== 'pending' && selectedTechFilter !== 'all') filtered = filtered.filter(o => o.tech === selectedTechFilter);
+        if (selectedDateFilter === 'today') filtered = filtered.filter(o => o.date === getToday());
+        else if (selectedDateFilter === 'yesterday') filtered = filtered.filter(o => o.date === getYesterday());
+        else if (selectedDateFilter !== 'all') filtered = filtered.filter(o => o.date === selectedDateFilter);
+      }
+
+      if (!filtered.length) { ordBox.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد طلبات مطابقة</p>'; return; }
 
       ordBox.innerHTML = filtered.slice(0, 40).map(o => {
         const isDone = o.status === 'done', isPostponed = o.status === 'postponed';
