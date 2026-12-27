@@ -92,6 +92,7 @@
     .btn-warning { background-color: #f59e0b !important; color: #ffffff !important; }
     .btn-danger { background-color: #ef4444 !important; color: #ffffff !important; }
     .btn-secondary { background-color: #f1f5f9 !important; color: #475569 !important; border: 1px solid #cbd5e1 !important; }
+    .btn-moving { background-color: #e0f2fe !important; color: #0369a1 !important; border: 1px solid #7dd3fc !important; }
     
     .header { 
       background-color: #ffffff !important; 
@@ -166,6 +167,7 @@
     
     .badge-unassigned { background-color: #fef2f2 !important; color: #dc2626 !important; border: 1px solid #fecaca !important; }
     .badge-assigned { background-color: #eff6ff !important; color: #2563eb !important; border: 1px solid #bfdbfe !important; }
+    .badge-moving { background-color: #e0f2fe !important; color: #0369a1 !important; border: 1px solid #7dd3fc !important; }
     .badge-postponed { background-color: #fffbeb !important; color: #d97706 !important; border: 1px solid #fde68a !important; }
     .badge-done { background-color: #ecfdf5 !important; color: #059669 !important; border: 1px solid #a7f3d0 !important; }
 
@@ -681,6 +683,11 @@
         <button type="button" id="tabBtnPending" onclick="switchTechTab('pending')" class="btn btn-primary" style="flex: 1; padding: 8px; font-size: 11px;">المطلوبة (<span id="countTechPending">0</span>)</button>
         <button type="button" id="tabBtnDone" onclick="switchTechTab('done')" class="btn btn-secondary" style="flex: 1; padding: 8px; font-size: 11px;">المنجزة (<span id="countTechDone">0</span>)</button>
         <button type="button" id="tabBtnMaterials" onclick="switchTechTab('materials')" class="btn btn-secondary" style="flex: 1; padding: 8px; font-size: 11px;">🧱 الخامات</button>
+      </div>
+
+      <!-- بحث في الأعطال المنجزة -->
+      <div id="techDoneSearchBox" class="hidden" style="margin-bottom: 8px;">
+        <input type="search" id="doneSearchInput" oninput="renderTech()" placeholder="🔍 ابحث في المنجزة باسم العميل أو الرقم..." class="input-control" style="margin-bottom: 0;">
       </div>
 
       <!-- قائمة أعطال الفني -->
@@ -1363,7 +1370,9 @@
           document.getElementById('adminNotifTech').innerText = aAlert.tech || 'الفني';
           document.getElementById('adminNotifCust').innerText = aAlert.customer || 'العميل';
           document.getElementById('adminNotifDetail').innerText = aAlert.detail || 'بدون تفاصيل';
-          document.getElementById('adminNotifTitle').innerText = aAlert.type === 'done' ? '✅ تم حل الطلب بواسطة الفني' : '⏳ قام الفني بتأجيل الطلب';
+          if (aAlert.type === 'done') document.getElementById('adminNotifTitle').innerText = '✅ تم حل الطلب بواسطة الفني';
+          else if (aAlert.type === 'moving') document.getElementById('adminNotifTitle').innerText = '🛵 الفني في طريقه للعميل';
+          else document.getElementById('adminNotifTitle').innerText = '⏳ قام الفني بتأجيل الطلب';
           document.getElementById('modalAdminNotification').classList.remove('hidden');
           triggerAlertChime(false);
           syncDown(true);
@@ -1588,7 +1597,7 @@
         phone: document.getElementById('newCustPhone').value.trim(),
         jobType: document.getElementById('newJobType').value || 'عطل',
         desc: document.getElementById('newCustDesc').value.trim(),
-        tech: '', status: 'pending', postponeReason: '', doneReason: '', seenAt: '', seenBy: '',
+        tech: '', status: 'pending', movingAt: '', postponeReason: '', doneReason: '', seenAt: '', seenBy: '',
         date: getToday(), createdAt: Date.now()
       });
       ['newCustName','newCustPhone','newCustDesc'].forEach(id => document.getElementById(id).value = '');
@@ -1622,7 +1631,7 @@
       const ord = appOrders.find(o => o.id === orderId);
       if (!ord) return;
       if (confirm(`تحويل (${ord.customer}) إلى عطل متكرر؟`)) {
-        ord.jobType = 'عطل متكرر'; ord.status = 'pending'; ord.tech = ''; ord.seenAt = ''; ord.seenBy = ''; ord.doneReason = ''; ord.postponeReason = '';
+        ord.jobType = 'عطل متكرر'; ord.status = 'pending'; ord.movingAt = ''; ord.tech = ''; ord.seenAt = ''; ord.seenBy = ''; ord.doneReason = ''; ord.postponeReason = '';
         ord.date = getToday(); ord.createdAt = Date.now();
         renderAdmin(); syncUp();
       }
@@ -1632,7 +1641,7 @@
       const targetTech = selectElem.value;
       const ord = appOrders.find(o => o.id === orderId);
       if (!targetTech || !ord) return;
-      ord.tech = targetTech; ord.seenAt = ''; ord.seenBy = '';
+      ord.tech = targetTech; ord.seenAt = ''; ord.seenBy = ''; ord.movingAt = '';
       if (ord.status === 'postponed') ord.status = 'pending';
       fetch(`${FIREBASE_DB}/bonus_system_data/latestOrderAlert.json`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -1783,11 +1792,19 @@
 
       ordBox.innerHTML = filtered.slice(0, 40).map(o => {
         const isDone = o.status === 'done', isPostponed = o.status === 'postponed';
+        const isMoving = !isDone && Boolean(o.movingAt);
+        const statusBadge = isDone
+          ? '<span class="badge badge-done">تم الحل ✓</span>'
+          : (isPostponed
+              ? '<span class="badge badge-postponed">مؤجل ⏳</span>'
+              : (isMoving
+                  ? `<span class="badge badge-moving">🛵 جاري التحرك (${o.movingAt})</span>`
+                  : (o.tech ? '<span class="badge badge-assigned">مسند</span>' : '<span class="badge badge-unassigned">معلق</span>')));
         const techOpts = '<option value="">اختر الفني...</option>' + techs.map(t => `<option value="${t.name}" ${o.tech === t.name ? 'selected' : ''}>${t.name}</option>`).join('');
         return `<div class="order-box">
           <div style="display:flex; justify-content:space-between; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">
             <span style="font-size:11px; font-weight:800;">👤 الفني: <strong style="color:#2563eb;">${o.tech || 'غير محدد'}</strong></span>
-            <div>${getOrderTimeBadge(o.date)} <span class="badge ${isDone ? 'badge-done' : (isPostponed ? 'badge-postponed' : (o.tech ? 'badge-assigned' : 'badge-unassigned'))}">${isDone ? 'تم الحل ✓' : (isPostponed ? 'مؤجل ⏳' : (o.tech ? 'مسند' : 'معلق'))}</span></div>
+            <div>${getOrderTimeBadge(o.date)} ${statusBadge}</div>
           </div>
           <div style="margin-bottom:4px;"><strong style="font-size:13px;">${o.customer}</strong> <span class="badge badge-job-fault">${o.jobType || 'عطل'}</span> ${o.phone ? `<a href="tel:${o.phone}" style="color:#2563eb; font-size:12px; font-weight:800;">📞 ${o.phone}</a>` : ''}</div>
           ${o.desc ? `<p style="font-size:11px; color:#475569; background:#f8fafc; padding:5px 8px; border-radius:6px; margin-bottom:4px;">${o.desc}</p>` : ''}
@@ -1813,14 +1830,17 @@
 
       const ordersFeed = document.getElementById('techOrdersList');
       const matSection = document.getElementById('techMaterialsSection');
+      const searchBox = document.getElementById('techDoneSearchBox');
 
       if (tab === 'materials') {
+        searchBox.classList.add('hidden');
         ordersFeed.classList.add('hidden');
         matSection.classList.remove('hidden');
         initTechMaterialsTab();
       } else {
         matSection.classList.add('hidden');
         ordersFeed.classList.remove('hidden');
+        searchBox.classList.toggle('hidden', tab !== 'done');
         renderTech();
       }
     }
@@ -1835,25 +1855,65 @@
       document.getElementById('countTechDone').innerText = doneList.length;
 
       if (techCurrentTab === 'materials') return;
-      const list = techCurrentTab === 'pending' ? pendingList : doneList;
+      let list = techCurrentTab === 'pending' ? pendingList : doneList;
+      if (techCurrentTab === 'done') {
+        const q = (document.getElementById('doneSearchInput')?.value || '').trim().toLowerCase();
+        if (q) {
+          list = list.filter(o =>
+            String(o.customer || '').toLowerCase().includes(q) ||
+            String(o.phone || '').toLowerCase().includes(q) ||
+            String(o.desc || '').toLowerCase().includes(q)
+          );
+        }
+      }
       const feed = document.getElementById('techOrdersList');
-      if (!list.length) { feed.innerHTML = '<p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">لا توجد طلبات</p>'; return; }
+      if (!list.length) {
+        feed.innerHTML = `<p style="text-align:center; color:#94a3b8; font-size:12px; padding:20px;">${techCurrentTab === 'done' ? 'لا توجد طلبات منجزة مطابقة للبحث' : 'لا توجد طلبات'}</p>`;
+        return;
+      }
 
       feed.innerHTML = list.slice(0, 30).map(o => {
         const isDone = o.status === 'done', isPostponed = o.status === 'postponed';
+        const isMoving = !isDone && Boolean(o.movingAt);
         return `<div class="card">
           <div style="display:flex; justify-content:space-between; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">
             <strong style="font-size:14px;">${o.customer}</strong>
-            <div><span class="badge badge-job-fault">${o.jobType || 'عطل'}</span> ${getOrderTimeBadge(o.date)} ${isDone ? '<span class="badge badge-done">تم الحل ✓</span>' : (isPostponed ? '<span class="badge badge-postponed">مؤجل ⏳</span>' : '')}</div>
+            <div><span class="badge badge-job-fault">${o.jobType || 'عطل'}</span> ${getOrderTimeBadge(o.date)} ${isDone ? '<span class="badge badge-done">تم الحل ✓</span>' : (isPostponed ? '<span class="badge badge-postponed">مؤجل ⏳</span>' : (isMoving ? `<span class="badge badge-moving">🛵 جاري التحرك (${o.movingAt})</span>` : ''))}</div>
           </div>
           ${o.desc ? `<p style="font-size:11px; color:#475569; background:#f8fafc; padding:6px 8px; border-radius:6px; margin-bottom:6px;">${o.desc}</p>` : ''}
-          ${!isDone ? `<div class="grid-3">
+          ${!isDone ? `<button type="button" onclick="markOrderMoving('${o.id}')" class="btn btn-moving" style="padding:6px; font-size:11px; margin-bottom:6px;">${isMoving ? `🛵 تم إبلاغ الإدارة بالتحرك (${o.movingAt})` : '🛵 جاري التحرك للعميل'}</button>
+          <div class="grid-3">
             ${o.phone ? `<a href="tel:${o.phone}" class="btn btn-success" style="padding:6px; font-size:11px;">📞 اتصال</a>` : '<span class="btn btn-secondary" style="padding:6px; font-size:11px;">بدون رقم</span>'}
             <button onclick="openPostponeModal('${o.id}')" class="btn btn-warning" style="padding:6px; font-size:11px;">⏳ تأجيل</button>
             <button onclick="openSolveModal('${o.id}')" class="btn btn-primary" style="padding:6px; font-size:11px;">تم الحل ✓</button>
           </div>` : ''}
         </div>`;
       }).join('');
+    }
+
+    async function markOrderMoving(orderId) {
+      if (isSubmittingOrderAction || !currentUser) return;
+      const ord = appOrders.find(o => o.id === orderId);
+      if (!ord) return;
+      isSubmittingOrderAction = true;
+      try {
+        const timeNow = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        ord.movingAt = timeNow;
+        if (ord.status === 'postponed') ord.status = 'pending';
+        const ok = await pushOrdersToCloud();
+        if (!ok) return toastNative('تعذر تحديث الحالة على السحابة');
+        const alertId = 'MOVING-' + Date.now();
+        localStorage.setItem('last_processed_admin_alert_id', alertId);
+        await fetch(`${FIREBASE_DB}/bonus_system_data/latestAdminAlert.json`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: alertId, type: 'moving', tech: currentUser.name, customer: ord.customer, detail: `تحرك للعميل الساعة ${timeNow}`, sentAt: Date.now() })
+        }).catch(() => {});
+        await sendTelegramMessage(ADMIN_TELEGRAM_CHAT, `🛵 <b>الفني ${currentUser.name} في طريقه للعميل</b>\n👤 <b>العميل:</b> ${ord.customer}\n🕒 <b>الوقت:</b> ${timeNow}`, true);
+        toastNative('تم إبلاغ الإدارة أنك في الطريق ✓');
+        renderTech();
+      } finally {
+        isSubmittingOrderAction = false;
+      }
     }
 
     function openSolveModal(id) { document.getElementById('solveOrderId').value = id; document.getElementById('solveReasonText').value = ''; document.getElementById('modalSolveOrder').classList.remove('hidden'); }
@@ -1897,6 +1957,7 @@
       if (btn) { btn.disabled = true; btn.innerText = 'جاري الحفظ...'; }
       try {
         ord.status = 'postponed';
+        ord.movingAt = '';
         ord.postponeReason = document.getElementById('postponeReasonText').value.trim() || 'تم التأجيل';
         await pushOrdersToCloud();
         closePostponeModal(); renderTech(); await syncDown(true);
