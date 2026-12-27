@@ -284,7 +284,6 @@
       <label style="font-size: 11px; font-weight: 700; color: #475569; display: block; margin-bottom: 2px;">نوع الطلب:</label>
       <select id="editJobType" class="input-control" style="font-weight: 700;">
         <option value="عطل">عطل</option>
-        <option value="عطل متكرر">عطل متكرر</option>
         <option value="تركيبه جديده">تركيبه جديده</option>
         <option value="معاينه جديده">معاينه جديده</option>
         <option value="تشييك">تشييك</option>
@@ -456,7 +455,6 @@
         <div class="grid-2" style="margin-bottom: 6px;">
           <select id="newJobType" class="input-control" style="margin-bottom: 0; font-weight: 700; color: #1e293b;">
             <option value="عطل">عطل</option>
-            <option value="عطل متكرر">عطل متكرر</option>
             <option value="تركيبه جديده">تركيبه جديده</option>
             <option value="معاينه جديده">معاينه جديده</option>
             <option value="تشييك">تشييك</option>
@@ -1615,7 +1613,7 @@
       document.getElementById('editOrderId').value = ord.id;
       document.getElementById('editCustName').value = ord.customer;
       document.getElementById('editCustPhone').value = ord.phone || '';
-      document.getElementById('editJobType').value = ord.jobType === 'معاينة' ? 'معاينه جديده' : (ord.jobType || 'عطل');
+      document.getElementById('editJobType').value = (ord.jobType === 'معاينة' ? 'معاينه جديده' : (ord.jobType === 'عطل متكرر' ? 'عطل' : (ord.jobType || 'عطل')));
       document.getElementById('editCustDesc').value = ord.desc || '';
       document.getElementById('modalEditOrder').classList.remove('hidden');
     }
@@ -1635,10 +1633,26 @@
     function markAsRepeatedFault(orderId) {
       const ord = appOrders.find(o => o.id === orderId);
       if (!ord) return;
-      if (confirm(`تحويل (${ord.customer}) إلى عطل متكرر؟`)) {
-        ord.jobType = 'عطل متكرر'; ord.status = 'pending'; ord.movingAt = ''; ord.tech = ''; ord.seenAt = ''; ord.seenBy = ''; ord.doneReason = ''; ord.postponeReason = '';
-        ord.date = getToday(); ord.createdAt = Date.now();
-        renderAdmin(); syncUp();
+      if (confirm(`إعادة فتح طلب (${ord.customer}) كعطل جديد في المعلق؟`)) {
+        ord.jobType = 'عطل';
+        ord.status = 'pending';
+        ord.movingAt = '';
+        ord.tech = '';
+        ord.seenAt = '';
+        ord.seenBy = '';
+        ord.doneReason = '';
+        ord.postponeReason = '';
+        ord.date = getToday();
+        ord.createdAt = Date.now();
+        adminFilter = 'pending';
+        selectedTechFilter = 'all';
+        selectedDateFilter = 'all';
+        localStorage.setItem('admin_current_tab', 'pending');
+        document.getElementById('ordersPageTitle').innerText = '⏳ الطلبات المعلقة';
+        updateDateFilterUI();
+        renderAdmin();
+        syncUp();
+        toastNative('تم إرساله إلى المعلق كعطل جديد ✓');
       }
     }
 
@@ -1820,12 +1834,13 @@
                   ? `<span class="badge badge-moving">🛵 جاري التحرك (${o.movingAt})</span>`
                   : (o.tech ? '<span class="badge badge-assigned">مسند</span>' : '<span class="badge badge-unassigned">معلق</span>')));
         const techOpts = '<option value="">اختر الفني...</option>' + techs.map(t => `<option value="${t.name}" ${o.tech === t.name ? 'selected' : ''}>${t.name}</option>`).join('');
+        const displayJobType = o.jobType === 'عطل متكرر' ? 'عطل' : (o.jobType || 'عطل');
         return `<div class="order-box">
           <div style="display:flex; justify-content:space-between; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">
             <span style="font-size:11px; font-weight:800;">👤 الفني: <strong style="color:#2563eb;">${o.tech || 'غير محدد'}</strong></span>
             <div>${getOrderTimeBadge(o.date)} ${statusBadge}</div>
           </div>
-          <div style="margin-bottom:4px;"><strong style="font-size:13px;">${o.customer}</strong> <span class="badge badge-job-fault">${o.jobType || 'عطل'}</span> ${o.phone ? `<a href="tel:${o.phone}" style="color:#2563eb; font-size:12px; font-weight:800;">📞 ${o.phone}</a>` : ''}</div>
+          <div style="margin-bottom:4px;"><strong style="font-size:13px;">${o.customer}</strong> <span class="badge badge-job-fault">${displayJobType}</span> ${o.phone ? `<a href="tel:${o.phone}" style="color:#2563eb; font-size:12px; font-weight:800;">📞 ${o.phone}</a>` : ''}</div>
           ${o.desc ? `<p style="font-size:11px; color:#475569; background:#f8fafc; padding:5px 8px; border-radius:6px; margin-bottom:4px;">${o.desc}</p>` : ''}
           ${isDone ? `<div style="font-size:11px; color:#15803d; background:#f0fdf4; padding:4px 8px; border-radius:6px; margin-bottom:4px;">تم: ${o.doneReason || 'تم الإنجاز'}</div>` : ''}
           <div style="display:flex; gap:5px; margin-top:6px; flex-wrap:wrap;">
@@ -1894,10 +1909,11 @@
       feed.innerHTML = list.slice(0, 30).map(o => {
         const isDone = o.status === 'done', isPostponed = o.status === 'postponed';
         const isMoving = !isDone && Boolean(o.movingAt);
+        const displayJobType = o.jobType === 'عطل متكرر' ? 'عطل' : (o.jobType || 'عطل');
         return `<div class="card">
           <div style="display:flex; justify-content:space-between; margin-bottom:6px; border-bottom:1px solid #cbd5e1; padding-bottom:5px;">
             <strong style="font-size:14px;">${o.customer}</strong>
-            <div><span class="badge badge-job-fault">${o.jobType || 'عطل'}</span> ${getOrderTimeBadge(o.date)} ${isDone ? '<span class="badge badge-done">تم الحل ✓</span>' : (isPostponed ? '<span class="badge badge-postponed">مؤجل ⏳</span>' : (isMoving ? `<span class="badge badge-moving">🛵 جاري التحرك (${o.movingAt})</span>` : ''))}</div>
+            <div><span class="badge badge-job-fault">${displayJobType}</span> ${getOrderTimeBadge(o.date)} ${isDone ? '<span class="badge badge-done">تم الحل ✓</span>' : (isPostponed ? '<span class="badge badge-postponed">مؤجل ⏳</span>' : (isMoving ? `<span class="badge badge-moving">🛵 جاري التحرك (${o.movingAt})</span>` : ''))}</div>
           </div>
           ${o.desc ? `<p style="font-size:11px; color:#475569; background:#f8fafc; padding:6px 8px; border-radius:6px; margin-bottom:6px;">${o.desc}</p>` : ''}
           ${!isDone ? `<button type="button" onclick="markOrderMoving('${o.id}')" class="btn btn-moving" style="padding:6px; font-size:11px; margin-bottom:6px;">${isMoving ? `🛵 تم إبلاغ الإدارة بالتحرك (${o.movingAt})` : '🛵 جاري التحرك للعميل'}</button>
